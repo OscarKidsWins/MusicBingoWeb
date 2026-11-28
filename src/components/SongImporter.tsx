@@ -5,6 +5,7 @@ import {
   likedSongs,
   linkImportEnabled,
   myPlaylists,
+  playlistName,
   playlistSongs,
   spotifyEnabled,
   spotifyLinkFrom,
@@ -158,10 +159,19 @@ export default function SongImporter({ songs, sources = [], onChange: setAll }: 
                     setMsg('Esa lista ya está importada.')
                     return
                   }
-                  // con sesión iniciada se usa la API oficial (sin límite); si no, el enlace público
+                  // con sesión iniciada se usa la API oficial (sin límite de 100);
+                  // si Spotify no deja leer esa lista con la API, se usa el enlace público
+                  let viaApi = false
                   if (spotifyLoggedIn() && l.type === 'playlist') {
-                    add(await playlistSongs(l.id), { name: 'Playlist de Spotify', kind: 'spotify', url })
-                  } else {
+                    try {
+                      const [name, list] = await Promise.all([playlistName(l.id), playlistSongs(l.id)])
+                      add(list, { name: name || 'Playlist de Spotify', kind: 'spotify', url })
+                      viaApi = true
+                    } catch (e) {
+                      console.warn('API de Spotify no disponible para esta lista, uso el enlace público', e)
+                    }
+                  }
+                  if (!viaApi) {
                     const r = await importFromLink(link)
                     add(r.songs, { name: r.name || (l.type === 'album' ? 'Álbum de Spotify' : 'Playlist de Spotify'), kind: 'spotify', url })
                     // Spotify solo deja ver las 100 primeras: si llegan 100, probablemente la lista tiene más

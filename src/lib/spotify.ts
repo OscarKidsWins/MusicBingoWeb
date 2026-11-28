@@ -224,6 +224,11 @@ async function allPages(first: string): Promise<Song[]> {
   return songs
 }
 
+export async function playlistName(id: string): Promise<string> {
+  const j = await api<{ name?: string }>(`/playlists/${id}?fields=name`)
+  return j?.name ?? ''
+}
+
 export async function playlistSongs(id: string): Promise<Song[]> {
   try {
     return await allPages(`/playlists/${id}/items?limit=50`)

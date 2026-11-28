@@ -5,13 +5,13 @@ import { AnnouncementOverlay, BallReveal, ClassicBoard, LastBalls } from '../com
 import { SoundToggle } from '../components/SoundToggle'
 import { useWakeLock } from '../components/FullscreenToggle'
 import { backend } from '../lib/backend'
-import { CLASSIC_MAX, checkClaim, claimLabel, randInt } from '../lib/bingo'
+import { CLASSIC_MAX, claimDetail, claimLabel, randInt, type ClaimDetail } from '../lib/bingo'
 import { useGame, usePlayers, useUid } from '../lib/hooks'
 import { songKey } from '../lib/importers'
 import { SourceList } from '../components/SongImporter'
 import { playClaimSound, playJoinSound, unlockAudio } from '../lib/sound'
 import { nowPlaying, spotifyEnabled, spotifyLoggedIn, spotifyLogin, redirectUri, type NowPlaying } from '../lib/spotify'
-import type { Game, Player } from '../lib/types'
+import type { ClaimType, Game, Player } from '../lib/types'
 import { HEARTBEAT_MS, Winners } from './Play'
 
 export default function Host() {
@@ -206,7 +206,8 @@ function hace(ms: number) {
 
 function ClaimRow({ game, player }: { game: Game; player: Player }) {
   const type = player.claim!.type
-  const valid = checkClaim(game, player, type)
+  const d = claimDetail(game, player, type)
+  const valid = d.valid
   const resolve = async (accept: boolean) => {
     if (accept)
       await backend.updateGame(game.code, {
@@ -216,20 +217,78 @@ function ClaimRow({ game, player }: { game: Game; player: Player }) {
         ],
         ...(type === 'bingo' ? { status: 'finished' as const } : {}),
       })
-    await backend.updatePlayer(game.code, player.id, { claim: null })
+    await backend.updatePlayer(game.code, player.id, {
+      claim: null,
+      // al rechazar, el jugador ve qué le faltaba
+      rejected: accept ? null : { type, missing: d.missing, at: Date.now() },
+    })
   }
+  const what = type === 'linea' ? 'de la línea' : 'del cartón'
   return (
     <div className={`claim ${valid ? 'ok' : 'bad'}`}>
-      <div>
-        <strong>{player.name}</strong> canta <b>{claimLabel(type)}</b>
-        <div className="small">
-          {valid ? '✅ Comprobado: es correcto' : '❌ No cuadra con lo que ha salido'}
+      <div className="claim-head">
+        <div className="claim-who">
+          <strong>{player.name}</strong> canta <b>{claimLabel(type)}</b>
+        </div>
+        <div className="claim-verdict">
+          {valid ? '✅ Correcto: ' : '❌ No es correcto: '}
+          <b>{d.okCount} de {d.total}</b> {what} han salido
         </div>
       </div>
+
+      <ClaimCard game={game} detail={d} type={type} />
+
+      {!valid && (
+        <div className="claim-missing">
+          <b>Faltan por salir ({d.missing.length}):</b>
+          <div className="missing-list">
+            {d.missing.map((m, i) => (
+              <span key={i} className="miss">{m}</span>
+            ))}
+          </div>
+        </div>
+      )}
+      <p className="claim-legend small">
+        <span className="lg-item"><span className="lg ok" /> ha salido</span>
+        <span className="lg-item"><span className="lg bad" /> no ha salido</span>
+        {type === 'linea' && <span className="lg-item">▢ la línea que más se acerca</span>}
+      </p>
+
       <div className="row">
-        <button className="btn primary" onClick={() => resolve(true)}>Dar premio</button>
+        <button className="btn primary" onClick={() => resolve(true)}>
+          {valid ? 'Dar premio' : 'Dar premio igualmente'}
+        </button>
         <button className="btn ghost" onClick={() => resolve(false)}>Rechazar</button>
       </div>
+    </div>
+  )
+}
+
+/** Cartón del jugador con cada casilla en verde (ha salido) o rojo (no ha salido) */
+function ClaimCard({ game, detail, type }: { game: Game; detail: ClaimDetail; type: ClaimType }) {
+  const cols = detail.rows[0]?.length ?? 1
+  return (
+    <div className={`claim-card ${game.mode}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      {detail.rows.map((row, r) =>
+        row.map((c, i) => (
+          <div
+            key={`${r}-${i}`}
+            className={[
+              'cc',
+              c.empty ? 'empty' : c.ok ? 'ok' : 'bad',
+              type === 'linea' && r === detail.bestRow ? 'best' : '',
+              type === 'linea' && r !== detail.bestRow ? 'dim' : '',
+            ].join(' ')}
+          >
+            {!c.empty && (
+              <>
+                <span className="mark">{c.ok ? '✔' : '✘'}</span>
+                <span className="lbl">{c.label}</span>
+              </>
+            )}
+          </div>
+        )),
+      )}
     </div>
   )
 }

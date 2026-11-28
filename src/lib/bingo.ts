@@ -109,3 +109,54 @@ export function checkClaim(game: Game, player: Player, type: ClaimType): boolean
 }
 
 export const claimLabel = (t: ClaimType) => (t === 'linea' ? 'LÍNEA' : '¡BINGO!')
+
+export interface CellCheck {
+  /** texto a mostrar: número o título de la canción ('' = casilla vacía del cartón clásico) */
+  label: string
+  /** ha salido (bola extraída o canción que ya ha sonado) */
+  ok: boolean
+  empty: boolean
+}
+
+export interface ClaimDetail {
+  valid: boolean
+  /** casillas del cartón por filas */
+  rows: CellCheck[][]
+  /** fila que más se acerca a estar completa (para la línea) */
+  bestRow: number
+  /** lo que falta por salir para que sea correcto */
+  missing: string[]
+  okCount: number
+  total: number
+}
+
+/** Comprobación casilla a casilla: qué ha salido y qué no */
+export function claimDetail(game: Game, player: Player, type: ClaimType): ClaimDetail {
+  const called = calledSet(game)
+  const songs = new Map((game.songs ?? []).map((s) => [s.id, s]))
+  const cols = game.mode === 'music' ? (game.gridSize ?? 4) : CLASSIC_COLS
+  const cells: CellCheck[] = (player.card as (string | number)[]).map((v) => {
+    if (game.mode === 'classic' && v === 0) return { label: '', ok: false, empty: true }
+    const label = game.mode === 'music' ? (songs.get(v as string)?.title ?? '?') : String(v)
+    return { label, ok: called.has(v), empty: false }
+  })
+  const rows = Array.from({ length: cells.length / cols }, (_, r) => cells.slice(r * cols, r * cols + cols))
+  const score = (row: CellCheck[]) => row.filter((c) => !c.empty && c.ok).length
+  const size = (row: CellCheck[]) => row.filter((c) => !c.empty).length
+  // la fila "mejor": la que tiene menos casillas pendientes
+  let bestRow = 0
+  rows.forEach((row, i) => {
+    if (size(row) - score(row) < size(rows[bestRow]) - score(rows[bestRow])) bestRow = i
+  })
+  const checked = type === 'linea' ? rows[bestRow] : rows.flat()
+  const real = checked.filter((c) => !c.empty)
+  const missing = real.filter((c) => !c.ok).map((c) => c.label)
+  return {
+    valid: missing.length === 0 && real.length > 0,
+    rows,
+    bestRow,
+    missing,
+    okCount: real.length - missing.length,
+    total: real.length,
+  }
+}

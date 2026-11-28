@@ -540,3 +540,37 @@ body:has(.page.play.compact) .bunting { display: none; }
   .compact .balls-row { justify-content: flex-end; margin-top: -4px; }
   .compact .balls-info { flex-direction: row; gap: 12px; }
 }
+
+/* ---------- comprobación de línea / bingo (organizador) ---------- */
+.claim { flex-direction: column; align-items: stretch; }
+.claim-head { display: flex; flex-direction: column; gap: 2px; }
+.claim-verdict { font-size: .95rem; }
+.claim-card { display: grid; gap: 3px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.claim-card .cc {
+  position: relative; border-radius: 7px; min-height: 40px; padding: 14px 3px 4px; display: grid; place-items: center;
+  text-align: center; font-weight: 800; line-height: 1.05; overflow: hidden;
+}
+.claim-card.classic .cc { min-height: 42px; font-size: 1.05rem; font-family: var(--font-display); }
+.claim-card.music .cc { font-size: .72rem; font-family: 'Barlow Semi Condensed', 'Nunito', sans-serif; }
+.claim-card .cc.ok { background: #dcfce7; color: #14532d; box-shadow: inset 0 0 0 2px #22c55e; }
+.claim-card .cc.bad { background: #fee2e2; color: #7f1d1d; box-shadow: inset 0 0 0 2px #ef4444; }
+.claim-card .cc.empty { background: repeating-linear-gradient(135deg, #f3ece0 0 5px, #faf6ef 5px 10px); }
+.claim-card .cc.dim { opacity: .45; }
+.claim-card .cc.best { outline: 3px solid var(--text); outline-offset: -1px; }
+.claim-card .cc .mark { position: absolute; top: 2px; right: 4px; font-size: .7rem; }
+.claim-card .cc.ok .mark { color: #16a34a; }
+.claim-card .cc.bad .mark { color: #dc2626; }
+.claim-card .cc .lbl { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.claim-missing { display: flex; flex-direction: column; gap: 6px; }
+.missing-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.missing-list .miss { background: #fee2e2; color: #7f1d1d; border: 1px solid #fecaca; border-radius: 999px; padding: 3px 10px; font-weight: 800; font-size: .85rem; }
+.claim-legend { margin: 0; color: var(--muted); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.claim-legend .lg { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.claim-legend .lg.ok { background: #22c55e; }
+.claim-legend .lg.bad { background: #ef4444; }
+
+/* ---------- aviso al jugador cuando le rechazan ---------- */
+.rejected { background: #fef2f2; border: 2px solid #fecaca; color: #7f1d1d; border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; flex: none; }
+.rejected .rj-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; }
+.rejected .x { background: #fff; border: 1px solid #fecaca; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; color: #7f1d1d; font-weight: 900; flex: none; }
+.rejected .missing-list .miss { background: #fff; }

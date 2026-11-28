@@ -68,4 +68,6 @@ export interface Player {
   lastSeen?: number
   card: Card
   claim?: Claim | null
+  /** último canto rechazado por el organizador, con lo que faltaba (se muestra al jugador) */
+  rejected?: { type: ClaimType; missing: string[]; at: number } | null
 }

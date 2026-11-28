@@ -122,7 +122,7 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
   const claim = async (type: ClaimType) => {
     if (!confirm(`¿Cantar ${claimLabel(type)}?`)) return
     playClaimSound()
-    await backend.updatePlayer(game.code, me.id, { claim: { type, at: Date.now() } })
+    await backend.updatePlayer(game.code, me.id, { claim: { type, at: Date.now() }, rejected: null })
   }
 
   const finished = game.status === 'finished'
@@ -239,6 +239,33 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
             onToggle={onToggle}
           />
         </>
+      )}
+
+      {!me.claim && me.rejected && !finished && (
+        <div className="rejected" role="alert">
+          <div className="rj-top">
+            <span>❌ Tu {claimLabel(me.rejected.type).replace(/[¡!]/g, '')} no era correcta</span>
+            <button
+              className="x"
+              aria-label="Cerrar aviso"
+              onClick={() => void backend.updatePlayer(game.code, me.id, { rejected: null })}
+            >
+              ✕
+            </button>
+          </div>
+          {me.rejected.missing.length > 0 && (
+            <>
+              <span className="small">
+                {game.mode === 'music' ? 'Todavía no han sonado:' : 'Todavía no han salido:'}
+              </span>
+              <div className="missing-list">
+                {me.rejected.missing.map((m, i) => (
+                  <span key={i} className="miss">{m}</span>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       )}
 
       {me.claim ? (

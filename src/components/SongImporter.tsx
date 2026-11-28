@@ -164,6 +164,12 @@ export default function SongImporter({ songs, sources = [], onChange: setAll }: 
                   } else {
                     const r = await importFromLink(link)
                     add(r.songs, { name: r.name || (l.type === 'album' ? 'Álbum de Spotify' : 'Playlist de Spotify'), kind: 'spotify', url })
+                    // Spotify solo deja ver las 100 primeras: si llegan 100, probablemente la lista tiene más
+                    if (r.songs.length >= 100)
+                      setMsg(
+                        `${r.name}: se han cargado las 100 primeras canciones (es el máximo que deja Spotify por enlace). ` +
+                          'Si la lista tiene más, pásalas a otra playlist y pega también su enlace, o usa un CSV de exportify.net.',
+                      )
                   }
                   setLink('')
                 })

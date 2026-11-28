@@ -5,7 +5,7 @@ import { backend } from '../lib/backend'
 import { randomCode } from '../lib/bingo'
 import { rememberHosted, useUid } from '../lib/hooks'
 import { unlockAudio } from '../lib/sound'
-import type { Game, GameMode, Song } from '../lib/types'
+import type { Game, GameMode, Song, SongSource } from '../lib/types'
 
 // El borrador se guarda para no perderlo al ir y volver del inicio de sesión de Spotify
 const DRAFT_KEY = 'mb:draft'
@@ -14,12 +14,14 @@ interface Draft {
   title: string
   gridSize: number
   songs: Song[]
+  sources: SongSource[]
 }
 const loadDraft = (): Draft => ({
   mode: 'music',
   title: '',
   gridSize: 4,
   songs: [],
+  sources: [],
   ...JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '{}'),
 })
 
@@ -54,7 +56,7 @@ export default function Create() {
         createdAt: Date.now(),
         announcements: [],
         ...(d.mode === 'music'
-          ? { songs: d.songs, gridSize: d.gridSize, played: [] }
+          ? { songs: d.songs, sources: d.sources ?? [], gridSize: d.gridSize, played: [] }
           : { drawn: [], autoSeconds: 0 }),
       }
       await backend.createGame(game)
@@ -119,7 +121,7 @@ export default function Create() {
       {d.mode === 'music' && (
         <div className="card stack">
           <h2>Playlist</h2>
-          <SongImporter songs={d.songs} onChange={(songs) => set({ songs })} />
+          <SongImporter songs={d.songs} sources={d.sources ?? []} onChange={(songs, sources) => set({ songs, sources })} />
           {d.songs.length < need && (
             <p className="warn">
               Necesitas al menos {need} canciones para cartones de {d.gridSize}×{d.gridSize}

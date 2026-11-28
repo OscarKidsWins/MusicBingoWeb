@@ -13,16 +13,23 @@ import {
   spotifyLogout,
   type PlaylistInfo,
 } from '../lib/spotify'
-import type { Song } from '../lib/types'
+import type { Song, SongSource } from '../lib/types'
+import { uid } from '../lib/bingo'
 
 type Tab = 'file' | 'spotify' | 'text'
 
 interface Props {
   songs: Song[]
-  onChange: (songs: Song[]) => void
+  sources: SongSource[]
+  onChange: (songs: Song[], sources: SongSource[]) => void
 }
 
-export default function SongImporter({ songs, onChange }: Props) {
+export default function SongImporter({ songs, sources = [], onChange: setAll }: Props) {
+  // cambiar solo las canciones; las listas que se quedan sin canciones desaparecen
+  const onChange = (next: Song[]) => {
+    const used = new Set(next.map((s) => s.source))
+    setAll(next, sources.filter((src) => used.has(src.id)))
+  }
   const [tab, setTab] = useState<Tab>(linkImportEnabled() ? 'spotify' : 'file')
   const [artistFirst, setArtistFirst] = useState(false)
   const [text, setText] = useState('')
@@ -32,17 +39,30 @@ export default function SongImporter({ songs, onChange }: Props) {
   const [lists, setLists] = useState<PlaylistInfo[] | null>(null)
   const [filter, setFilter] = useState('')
 
-  const add = (incoming: Song[], source: string) => {
-    const merged = dedupe([...songs, ...incoming])
-    onChange(merged)
-    setMsg(`${source}: ${merged.length - songs.length} canciones añadidas (total ${merged.length}).`)
+  /** Añade canciones recordando de qué lista vienen */
+  const add = (incoming: Song[], src: Omit<SongSource, 'id'>, base = { songs, sources }) => {
+    const source: SongSource = { ...src, id: uid() }
+    const merged = dedupe([...base.songs, ...incoming.map((s) => ({ ...s, source: source.id }))])
+    const added = merged.length - base.songs.length
+    const nextSources = added > 0 ? [...base.sources, source] : base.sources
+    setAll(merged, nextSources)
+    setMsg(`${src.name}: ${added} canciones añadidas (total ${merged.length}).`)
+    return { songs: merged, sources: nextSources }
   }
 
   const onFiles = async (files: FileList | null) => {
     if (!files) return
-    const all: Song[] = []
-    for (const f of Array.from(files)) all.push(...parseFile(f.name, await f.text(), artistFirst))
-    add(all, files.length === 1 ? files[0].name : `${files.length} archivos`)
+    let acc = { songs, sources }
+    for (const f of Array.from(files))
+      acc = add(parseFile(f.name, await f.text(), artistFirst), { name: f.name.replace(/\.(csv|txt)$/i, ''), kind: 'file' }, acc)
+  }
+
+  const removeSource = (id: string) => {
+    const src = sources.find((s) => s.id === id)
+    const n = songs.filter((s) => s.source === id).length
+    if (!confirm(`¿Quitar "${src?.name}" y sus ${n} canciones?`)) return
+    setAll(songs.filter((s) => s.source !== id), sources.filter((s) => s.id !== id))
+    setMsg(null)
   }
 
   const run = async (fn: () => Promise<void>) => {
@@ -111,7 +131,10 @@ export default function SongImporter({ songs, onChange }: Props) {
             className="btn secondary"
             disabled={!text.trim()}
             onClick={() => {
-              add(parseTxt(text, artistFirst), 'Texto')
+              add(parseTxt(text, artistFirst), {
+                name: `Escritas a mano${sources.some((s) => s.kind === 'text') ? ` (${sources.filter((s) => s.kind === 'text').length + 1})` : ''}`,
+                kind: 'text',
+              })
               setText('')
             }}
           >
@@ -129,12 +152,18 @@ export default function SongImporter({ songs, onChange }: Props) {
                 e.preventDefault()
                 if (!spotifyLinkFrom(link)) return
                 void run(async () => {
+                  const l = spotifyLinkFrom(link)!
+                  const url = `https://open.spotify.com/${l.type}/${l.id}`
+                  if (sources.some((s) => s.url === url)) {
+                    setMsg('Esa lista ya está importada.')
+                    return
+                  }
                   // con sesión iniciada se usa la API oficial (sin límite); si no, el enlace público
-                  if (spotifyLoggedIn() && spotifyLinkFrom(link)!.type === 'playlist') {
-                    add(await playlistSongs(spotifyLinkFrom(link)!.id), 'Playlist')
+                  if (spotifyLoggedIn() && l.type === 'playlist') {
+                    add(await playlistSongs(l.id), { name: 'Playlist de Spotify', kind: 'spotify', url })
                   } else {
                     const r = await importFromLink(link)
-                    add(r.songs, r.name || 'Playlist')
+                    add(r.songs, { name: r.name || (l.type === 'album' ? 'Álbum de Spotify' : 'Playlist de Spotify'), kind: 'spotify', url })
                   }
                   setLink('')
                 })
@@ -174,7 +203,7 @@ export default function SongImporter({ songs, onChange }: Props) {
           </button>
         ) : (
           <div className="stack">
-            <button type="button" className="btn ghost" disabled={busy} onClick={() => run(async () => add(await likedSongs(), 'Me gusta'))}>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => run(async () => void add(await likedSongs(), { name: 'Mis Me gusta', kind: 'spotify' }))}>
               💚 Importar mis "Me gusta"
             </button>
             {lists && (
@@ -185,7 +214,7 @@ export default function SongImporter({ songs, onChange }: Props) {
                     key={p.id}
                     className="playlist"
                     disabled={busy}
-                    onClick={() => run(async () => add(await playlistSongs(p.id), p.name))}
+                    onClick={() => run(async () => void add(await playlistSongs(p.id), { name: p.name, kind: 'spotify', url: `https://open.spotify.com/playlist/${p.id}` }))}
                   >
                     {p.image ? <img src={p.image} alt="" /> : <div className="ph">🎵</div>}
                     <span>{p.name}</span>
@@ -211,6 +240,8 @@ export default function SongImporter({ songs, onChange }: Props) {
       {busy && <p className="muted">Cargando…</p>}
       {msg && <p className="note">{msg}</p>}
 
+      <SourceList sources={sources} songs={songs} onRemove={removeSource} />
+
       <div className="song-list-head">
         <strong>{songs.length} canciones</strong>
         {songs.length > 0 && (
@@ -233,6 +264,49 @@ export default function SongImporter({ songs, onChange }: Props) {
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+const SOURCE_ICON: Record<SongSource['kind'], string> = { spotify: '🟢', file: '📄', text: '✍️' }
+
+/** Listas importadas, con cuántas canciones aporta cada una y enlace para abrirlas en Spotify */
+export function SourceList({
+  sources,
+  songs,
+  onRemove,
+}: {
+  sources: SongSource[]
+  songs: Song[]
+  onRemove?: (id: string) => void
+}) {
+  if (!sources.length) return null
+  const count = (id: string) => songs.filter((s) => s.source === id).length
+  // canciones de antes de guardar las listas (partidas antiguas)
+  const sinLista = songs.filter((s) => !s.source || !sources.some((x) => x.id === s.source)).length
+  return (
+    <div className="sources">
+      <h3>Listas importadas</h3>
+      {sources.map((src) => (
+        <div key={src.id} className="source">
+          <span className="src-icon">{SOURCE_ICON[src.kind]}</span>
+          <div className="src-name">
+            <b>{src.name}</b>
+            <span className="muted small">{count(src.id)} canciones</span>
+          </div>
+          {src.url && (
+            <a className="btn spotify small-btn" href={src.url} target="_blank" rel="noreferrer">
+              Abrir en Spotify
+            </a>
+          )}
+          {onRemove && (
+            <button type="button" className="x" aria-label={`Quitar ${src.name}`} onClick={() => onRemove(src.id)}>
+              ✕
+            </button>
+          )}
+        </div>
+      ))}
+      {sinLista > 0 && <span className="muted small">+ {sinLista} canciones sueltas</span>}
     </div>
   )
 }

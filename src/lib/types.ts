@@ -8,6 +8,17 @@ export interface Song {
   artist: string
   /** id de la pista en Spotify, si viene de Spotify (sirve para detectar la canción que suena) */
   spotifyId?: string
+  /** id de la lista importada de la que viene (SongSource.id) */
+  source?: string
+}
+
+/** Una lista importada: playlist o álbum de Spotify, archivo o texto escrito */
+export interface SongSource {
+  id: string
+  name: string
+  kind: 'spotify' | 'file' | 'text'
+  /** enlace para abrirla en Spotify */
+  url?: string
 }
 
 export interface Announcement {
@@ -26,6 +37,8 @@ export interface Game {
   createdAt: number
   // --- Bingo musical ---
   songs?: Song[]
+  /** listas de las que se han importado las canciones */
+  sources?: SongSource[]
   gridSize?: number
   /** ids de canciones que ya han sonado, en orden */
   played?: string[]

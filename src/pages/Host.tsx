@@ -8,6 +8,7 @@ import { backend } from '../lib/backend'
 import { CLASSIC_MAX, checkClaim, claimLabel, randInt } from '../lib/bingo'
 import { useGame, usePlayers, useUid } from '../lib/hooks'
 import { songKey } from '../lib/importers'
+import { SourceList } from '../components/SongImporter'
 import { playClaimSound, playJoinSound, unlockAudio } from '../lib/sound'
 import { nowPlaying, spotifyEnabled, spotifyLoggedIn, spotifyLogin, redirectUri, type NowPlaying } from '../lib/spotify'
 import type { Game, Player } from '../lib/types'
@@ -354,6 +355,7 @@ function MusicHost({ game }: { game: Game }) {
   return (
     <section className="card stack">
       <h2>Canciones ({played.length} de {songs.length} han sonado)</h2>
+      <SourceList sources={game.sources ?? []} songs={songs} />
       <p className="muted small">
         Pon la playlist en Spotify (mejor en aleatorio) y marca aquí cada canción cuando suene. Así la web puede
         comprobar si una línea o un bingo es correcto.

@@ -16,6 +16,7 @@ import { playClaimSound, playMarkSound, unlockAudio } from '../lib/sound'
 import type { ClaimType, Game, Player } from '../lib/types'
 
 const NAME_KEY = 'mb:name'
+export const HEARTBEAT_MS = 30_000
 
 export default function Play() {
   const code = (useParams().code ?? '').toUpperCase()
@@ -64,7 +65,8 @@ function JoinForm({ game, uid, players }: { game: Game; uid: string; players: Pl
               players.map((p) => p.card as string[]),
             )
           : classicCard()
-      await backend.setPlayer(game.code, { id: uid, name: n, joinedAt: Date.now(), card, claim: null })
+      const now = Date.now()
+      await backend.setPlayer(game.code, { id: uid, name: n, joinedAt: now, lastSeen: now, card, claim: null })
     } catch (e: any) {
       setErr(e?.message ?? String(e))
       setBusy(false)
@@ -124,6 +126,22 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
   const finished = game.status === 'finished'
   const waiting = game.status === 'lobby'
   useWakeLock(!finished)
+
+  // "Sigo aquí": el organizador ve quién está conectado
+  useEffect(() => {
+    if (finished) return
+    const ping = () => {
+      if (document.visibilityState === 'visible')
+        void backend.updatePlayer(game.code, me.id, { lastSeen: Date.now() }).catch(() => {})
+    }
+    ping()
+    const t = setInterval(ping, HEARTBEAT_MS)
+    document.addEventListener('visibilitychange', ping)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', ping)
+    }
+  }, [finished, game.code, me.id])
 
   return (
     <main className="page play" onClick={unlockAudio}>

@@ -50,6 +50,13 @@ export function playMarkSound() {
   tone(660, 0, 0.08, 'square', 0.05)
 }
 
+/** "Ding-dong" cuando entra un jugador */
+export function playJoinSound() {
+  if (isMuted() || !ctx) return
+  tone(988, 0, 0.18, 'sine', 0.15)
+  tone(1319, 0.12, 0.3, 'sine', 0.15)
+}
+
 export function playWinSound() {
   if (isMuted() || !ctx) return
   ;[523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.35, 'triangle', 0.2))

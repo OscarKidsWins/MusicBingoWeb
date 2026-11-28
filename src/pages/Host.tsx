@@ -8,10 +8,10 @@ import { backend } from '../lib/backend'
 import { CLASSIC_MAX, checkClaim, claimLabel, randInt } from '../lib/bingo'
 import { useGame, usePlayers, useUid } from '../lib/hooks'
 import { songKey } from '../lib/importers'
-import { playClaimSound, unlockAudio } from '../lib/sound'
+import { playClaimSound, playJoinSound, unlockAudio } from '../lib/sound'
 import { nowPlaying, spotifyEnabled, spotifyLoggedIn, spotifyLogin, redirectUri, type NowPlaying } from '../lib/spotify'
 import type { Game, Player } from '../lib/types'
-import { Winners } from './Play'
+import { HEARTBEAT_MS, Winners } from './Play'
 
 export default function Host() {
   const code = (useParams().code ?? '').toUpperCase()
@@ -81,6 +81,8 @@ function HostView({ game, players }: { game: Game; players: Player[] }) {
         </div>
       </section>
 
+      <PlayersPanel players={players} />
+
       {claims.length > 0 && (
         <section className="card stack claims">
           <h2>🔔 Están cantando</h2>
@@ -118,19 +120,87 @@ function HostView({ game, players }: { game: Game; players: Player[] }) {
 
       <Winners game={game} />
 
-      <section className="card stack small-gap">
-        <h2>Jugadores ({players.length})</h2>
-        {players.length === 0 && <p className="muted">Aún no se ha unido nadie.</p>}
-        <div className="chips">
-          {players.map((p) => (
-            <span key={p.id} className="chip">{p.name}</span>
-          ))}
-        </div>
-      </section>
-
       <AnnouncementOverlay list={game.announcements ?? []} />
     </main>
   )
+}
+
+// ------------------------------------------------------------ Jugadores conectados
+
+/** Conectado = su móvil ha dado señales hace poco (los jugadores avisan cada 30 s) */
+const isOnline = (p: Player, now: number) => now - (p.lastSeen ?? p.joinedAt) < HEARTBEAT_MS * 2 + 10_000
+
+function PlayersPanel({ players }: { players: Player[] }) {
+  const [now, setNow] = useState(Date.now())
+  const [toast, setToast] = useState<string | null>(null)
+  const known = useRef<Set<string> | null>(null)
+
+  // refrescar el estado "conectado" aunque no cambie nada en la base de datos
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 10_000)
+    return () => clearInterval(t)
+  }, [])
+
+  // aviso (sonido + mensaje) cuando entra alguien nuevo; al abrir el panel no avisa de los que ya estaban
+  useEffect(() => {
+    if (known.current === null) {
+      known.current = new Set(players.map((p) => p.id))
+      return
+    }
+    const nuevos = players.filter((p) => !known.current!.has(p.id))
+    if (!nuevos.length) return
+    nuevos.forEach((p) => known.current!.add(p.id))
+    playJoinSound()
+    setToast(nuevos.length === 1 ? `${nuevos[0].name} se ha unido` : `${nuevos.length} jugadores se han unido`)
+  }, [players])
+
+  // el aviso se quita solo a los 3,5 s (aparte, para que otros cambios de la lista no lo dejen fijo)
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 3500)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  const online = players.filter((p) => isOnline(p, now)).length
+  const recent = (p: Player) => now - p.joinedAt < 8000
+
+  return (
+    <section className="card stack small-gap players-panel">
+      <div className="row between">
+        <h2>Jugadores</h2>
+        <span className="tag status-playing">
+          {online} conectado{online === 1 ? '' : 's'}
+          {players.length > online && <span className="muted"> · {players.length - online} sin conexión</span>}
+        </span>
+      </div>
+      {players.length === 0 ? (
+        <p className="muted waiting-dots">Esperando a que se una alguien</p>
+      ) : (
+        <ul className="player-list">
+          {players.map((p) => {
+            const on = isOnline(p, now)
+            return (
+              <li key={p.id} className={`${on ? 'on' : 'off'} ${recent(p) ? 'new' : ''}`}>
+                <span className="dot" title={on ? 'Conectado' : 'Sin conexión'} />
+                <span className="pname">{p.name}</span>
+                {p.claim && <span className="tag bingo">{claimLabel(p.claim.type)}</span>}
+                <span className="muted small">
+                  {on ? `entró ${hora(p.joinedAt)}` : `visto ${hace(now - (p.lastSeen ?? p.joinedAt))}`}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {toast && <div className="toast">👋 {toast}</div>}
+    </section>
+  )
+}
+
+const hora = (t: number) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+function hace(ms: number) {
+  const min = Math.round(ms / 60_000)
+  return min < 1 ? 'hace un momento' : min === 1 ? 'hace 1 min' : `hace ${min} min`
 }
 
 function ClaimRow({ game, player }: { game: Game; player: Player }) {

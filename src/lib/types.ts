@@ -49,6 +49,8 @@ export interface Player {
   id: string
   name: string
   joinedAt: number
+  /** última vez que su móvil dio señales (cada ~30 s mientras tiene la web abierta) */
+  lastSeen?: number
   card: Card
   claim?: Claim | null
 }

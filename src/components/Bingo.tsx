@@ -1,5 +1,5 @@
 import confetti from 'canvas-confetti'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CLASSIC_COLS, CLASSIC_MAX, claimLabel } from '../lib/bingo'
 import { playBallSound, playWinSound, speakNumber } from '../lib/sound'
 import type { Announcement, Song } from '../lib/types'
@@ -143,8 +143,23 @@ export function MusicCardView({
   marks: number[]
   onToggle?: (i: number) => void
 }) {
+  const ref = useRef<HTMLDivElement>(null)
+
+  // Letra lo más grande posible en cada casilla sin que se corte el título ni el artista.
+  // Se recalcula al cambiar el tamaño (girar el móvil, pantalla completa…).
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fitAll = () => el.querySelectorAll<HTMLElement>('.mc-cell').forEach(fitCell)
+    fitAll()
+    const ro = new ResizeObserver(fitAll)
+    ro.observe(el)
+    void document.fonts?.ready.then(fitAll) // la fuente de títulos llega un poco después
+    return () => ro.disconnect()
+  }, [card, songs, gridSize])
+
   return (
-    <div className={`music-card g${gridSize}`} style={{ gridTemplateColumns: `repeat(${gridSize}, 1fr)` }}>
+    <div ref={ref} className={`music-card g${gridSize}`} style={{ gridTemplateColumns: `repeat(${gridSize}, 1fr)` }}>
       {card.map((id, i) => {
         const s = songs.get(id)
         return (
@@ -154,13 +169,51 @@ export function MusicCardView({
             onClick={() => onToggle?.(i)}
             disabled={!onToggle}
           >
-            <span className="t">{s?.title ?? '?'}</span>
-            <span className="a">{s?.artist}</span>
+            <span className="fit">
+              <span className="t">{s?.title ?? '?'}</span>
+              {s?.artist && <span className="a">{s.artist}</span>}
+            </span>
           </button>
         )
       })}
     </div>
   )
+}
+
+/** Busca (por bisección) el tamaño de letra más grande con el que el texto cabe entero en la casilla */
+function fitCell(cell: HTMLElement) {
+  const box = cell.querySelector<HTMLElement>('.fit')
+  if (!box) return
+  const cs = getComputedStyle(cell)
+  const w = cell.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+  const h = cell.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+  if (w <= 0 || h <= 0) return
+  const fits = (px: number) => {
+    box.style.fontSize = `${px}px`
+    return box.scrollHeight <= h && box.scrollWidth <= w
+  }
+  const best = () => {
+    let lo = 6
+    let hi = Math.min(72, h) // nunca más alto que la casilla
+    if (!fits(lo)) return lo
+    while (hi - lo > 0.5) {
+      const mid = (lo + hi) / 2
+      if (fits(mid)) lo = mid
+      else hi = mid
+    }
+    return Math.floor(lo * 2) / 2
+  }
+  // 1º sin partir palabras; si una palabra larga obliga a letra muy pequeña, probamos a partirla con guion
+  box.classList.remove('breakable')
+  let size = best()
+  if (size < 13) {
+    box.classList.add('breakable')
+    const broken = best()
+    // solo compensa si la letra crece bastante
+    if (broken >= size * 1.3) size = broken
+    else box.classList.remove('breakable')
+  }
+  box.style.fontSize = `${size}px`
 }
 
 // ------------------------------------------------------------ Anuncios de línea / bingo

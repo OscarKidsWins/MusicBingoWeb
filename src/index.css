@@ -253,12 +253,6 @@ input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px
   gap: 3px; text-align: center; cursor: pointer; overflow: hidden; position: relative; transition: background .2s, transform .15s;
   box-shadow: inset 0 -3px 0 #1f2a4412;
 }
-.mc-cell::before { content: '♪'; position: absolute; top: 2px; left: 6px; font-size: .7rem; color: #e9dcc8; }
-.mc-cell .t { font-weight: 800; font-size: .85rem; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.mc-cell .a { font-size: .7rem; color: var(--muted); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.g5 .mc-cell .t { font-size: .72rem; }
-.g5 .mc-cell .a { font-size: .62rem; }
-.g3 .mc-cell .t { font-size: 1rem; }
 .mc-cell.marked { background: var(--text); color: #fff; transform: scale(.95); box-shadow: none; }
 .mc-cell.marked::before { content: ''; }
 .mc-cell.marked .a { color: #ffd23f; }
@@ -431,10 +425,6 @@ input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px
   .page.play .music-card.g4 { grid-template-rows: repeat(4, 1fr); }
   .page.play .music-card.g5 { grid-template-rows: repeat(5, 1fr); }
   .page.play .mc-cell { aspect-ratio: auto; min-height: 0; padding: 4px 6px; }
-  .page.play .mc-cell .t { font-size: clamp(.75rem, 4.2vh, 1.5rem); -webkit-line-clamp: 2; }
-  .page.play .mc-cell .a { font-size: clamp(.6rem, 3vh, 1rem); -webkit-line-clamp: 1; }
-  .page.play .g3 .mc-cell .t { font-size: clamp(.9rem, 6vh, 2rem); -webkit-line-clamp: 3; }
-  .page.play .g5 .mc-cell .t { font-size: clamp(.65rem, 3.4vh, 1.2rem); }
 
   .page.play .classic-card { grid-template-rows: repeat(3, 1fr); align-content: stretch; }
   .page.play .cc-cell { aspect-ratio: auto; min-height: 0; font-size: clamp(1.2rem, min(11vh, 6.4vw), 3.4rem); }
@@ -459,3 +449,15 @@ input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px
 /* final de partida */
 .finished-box { text-align: center; }
 .finished-box .big-emoji { font-size: 3rem; }
+
+/* ---------- texto de las casillas del cartón musical: el tamaño lo calcula la web (fitCell) ---------- */
+.mc-cell .fit { display: block; width: 100%; font-size: 14px; line-height: 1.08; }
+.mc-cell .t { display: block; font-weight: 800; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.mc-cell .a { display: block; font-size: .6em; font-weight: 700; color: var(--muted); margin-top: .3em; line-height: 1.1; }
+.mc-cell.marked .a { color: #ffd23f; }
+/* marca de "tachada" más discreta para no tapar el texto */
+.mc-cell.marked::after { width: 16px; height: 16px; top: 3px; right: 3px; font-size: .6rem; }
+/* más sitio para el texto: menos marco y menos separación entre casillas */
+.music-card { gap: 5px; padding: 7px; }
+.mc-cell { padding: 5px 4px; }
+.mc-cell .fit.breakable .t { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }

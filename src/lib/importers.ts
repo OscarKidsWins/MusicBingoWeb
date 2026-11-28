@@ -99,7 +99,7 @@ export function parseFile(name: string, text: string, artistFirst = false): Song
 export function shortTitle(title: string) {
   const t = title
     .replace(/\s*[([](feat\.?|ft\.?|with|con)\s[^)\]]*[)\]]/gi, '')
-    .replace(/\s+-\s+.*(remaster|version|versión|edit|mix|live|en directo|mono|stereo).*$/i, '')
+    .replace(/\s+-\s+.*(remaster|version|versión|edit|mix|live|directo|acústic|acoustic|mono|stereo).*$/i, '')
     .trim()
   return t || title
 }

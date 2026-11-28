@@ -36,19 +36,38 @@ Se usa tu proyecto `bingo-musical-709e7`.
    [`firestore.rules`](firestore.rules) y publica.
 5. **Authentication → Configuración → Dominios autorizados**: añade `127.0.0.1` y `TU_USUARIO.github.io`.
 
-## Configurar Spotify (opcional, solo para el organizador)
+## Importar desde Spotify pegando el enlace
 
-En el [panel de Spotify for Developers](https://developer.spotify.com/dashboard) → tu app → *Edit settings* →
-**Redirect URIs**, añade exactamente:
+En Spotify: **⋯ → Compartir → Copiar enlace** de una playlist o álbum público, y pegarlo en la pestaña
+**Spotify** al crear la partida. No hace falta cuenta ni Premium.
 
-- `http://127.0.0.1:5173/` (para probar en local)
-- `https://TU_USUARIO.github.io/MusicBingoWeb/` (la web publicada)
+Funciona con un Cloudflare Worker gratuito ([`worker/`](worker/)) que lee la página pública de "insertar" de
+Spotify. Límites: **100 canciones como máximo por lista** (se pueden pegar varias), y no es una vía oficial
+de Spotify, así que podría dejar de funcionar si Spotify cambia esa página. Alternativa: exportar a CSV con
+exportify.net.
 
-Marca la API **Web API**. En modo desarrollo, Spotify solo deja iniciar sesión a los usuarios que añadas en
-*User Management*; aquí solo inicia sesión el organizador, así que añade tu cuenta.
+Para volver a publicar el Worker tras cambiarlo:
 
-Las listas **oficiales de Spotify** (las que crea Spotify, como "Éxitos España") no se pueden leer desde apps:
-cópialas a una lista tuya o expórtalas a CSV (por ejemplo con exportify.net).
+```powershell
+cd worker
+npx wrangler deploy
+```
+
+La URL del Worker va en `VITE_PLAYLIST_PROXY_URL` (en `.env.local` y en las variables del repositorio).
+Si cambias el dominio de la web, añádelo a `ALLOWED_ORIGINS` en `worker/src/index.js`.
+
+### Spotify con cuenta (opcional, requiere Premium)
+
+Para ver tus playlists y que la web apunte sola la canción que suena hace falta la Web API de Spotify, que
+desde 2026 solo se puede activar con una cuenta **Premium**. Con una app de Spotify Developer con Web API,
+añade como Redirect URIs `http://127.0.0.1:5173/` y `https://TU_USUARIO.github.io/MusicBingoWeb/`, y pon su
+Client ID en `VITE_SPOTIFY_CLIENT_ID`.
+
+## Pantalla completa
+
+Cada pantalla de juego tiene un botón **⛶** para ponerla a pantalla completa (Android y ordenador). En iPhone
+Safari no lo permite: hay que usar **Compartir → Añadir a pantalla de inicio** y abrirla desde ese icono.
+Mientras se juega, la pantalla no se apaga sola (si el navegador lo permite).
 
 ## Formatos de playlist
 

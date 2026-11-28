@@ -41,8 +41,20 @@ export function FullscreenToggle() {
 
   return (
     <>
-      <button className="icon-btn" title={full ? 'Salir de pantalla completa' : 'Pantalla completa'} onClick={toggle}>
-        {full ? '🗗' : '⛶'}
+      <button
+        className="icon-btn fs-btn"
+        title={full ? 'Salir de pantalla completa' : 'Pantalla completa'}
+        aria-label={full ? 'Salir de pantalla completa' : 'Pantalla completa'}
+        onClick={toggle}
+      >
+        {/* flechas hacia fuera (ampliar) o hacia dentro (reducir) */}
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+          {full ? (
+            <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+          ) : (
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          )}
+        </svg>
       </button>
       {help && (
         <div className="announce" onClick={() => setHelp(false)}>

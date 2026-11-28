@@ -1,0 +1,205 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import {
+  AnnouncementOverlay,
+  BallReveal,
+  ClassicCardView,
+  LastBalls,
+  MusicCardView,
+} from '../components/Bingo'
+import { SoundToggle } from '../components/SoundToggle'
+import { backend } from '../lib/backend'
+import { classicCard, claimLabel, musicCard } from '../lib/bingo'
+import { useGame, useMarks, usePlayers, useUid } from '../lib/hooks'
+import { playClaimSound, playMarkSound, unlockAudio } from '../lib/sound'
+import type { ClaimType, Game, Player } from '../lib/types'
+
+const NAME_KEY = 'mb:name'
+
+export default function Play() {
+  const code = (useParams().code ?? '').toUpperCase()
+  const { uid, error } = useUid()
+  const game = useGame(code)
+  const players = usePlayers(code)
+  const me = players.find((p) => p.id === uid)
+
+  if (error) return <Msg text={'No se ha podido conectar: ' + error} />
+  if (game === undefined || !uid) return <Msg text="Cargando…" />
+  if (game === null) return <Msg text={`No existe ninguna partida con el código ${code}.`} />
+  if (!me) return <JoinForm key={code} game={game} uid={uid} players={players} />
+  return <PlayerView key={code} game={game} me={me} />
+}
+
+function Msg({ text }: { text: string }) {
+  return (
+    <main className="page narrow center">
+      <p>{text}</p>
+      <Link className="btn secondary" to="/">Volver al inicio</Link>
+    </main>
+  )
+}
+
+function JoinForm({ game, uid, players }: { game: Game; uid: string; players: Player[] }) {
+  const [name, setName] = useState(localStorage.getItem(NAME_KEY) ?? '')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  const join = async (e: React.FormEvent) => {
+    e.preventDefault()
+    unlockAudio()
+    const n = name.trim()
+    if (!n) return
+    setBusy(true)
+    localStorage.setItem(NAME_KEY, n)
+    try {
+      // si ya existía (p. ej. recargando la página) se respeta su cartón
+      const existing = await backend.getPlayer(game.code, uid)
+      if (existing) return
+      const card =
+        game.mode === 'music'
+          ? musicCard(
+              (game.songs ?? []).map((s) => s.id),
+              game.gridSize ?? 4,
+              players.map((p) => p.card as string[]),
+            )
+          : classicCard()
+      await backend.setPlayer(game.code, { id: uid, name: n, joinedAt: Date.now(), card, claim: null })
+    } catch (e: any) {
+      setErr(e?.message ?? String(e))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="page narrow">
+      <form className="card stack" onSubmit={join}>
+        <div className="center">
+          <div className="logo">{game.mode === 'music' ? '🎵' : '🎱'}</div>
+          <h1>{game.title}</h1>
+          <p className="muted">
+            {game.mode === 'music' ? 'Bingo musical' : 'Bingo clásico'} · {players.length} jugadores
+          </p>
+        </div>
+        <label className="field">
+          <span>Tu nombre</span>
+          <input autoFocus maxLength={20} value={name} onChange={(e) => setName(e.target.value)} placeholder="Cómo te verán los demás" />
+        </label>
+        <button className="btn primary big" disabled={!name.trim() || busy}>
+          {busy ? 'Entrando…' : 'Coger mi cartón'}
+        </button>
+        {err && <p className="warn">⚠️ {err}</p>}
+      </form>
+    </main>
+  )
+}
+
+function PlayerView({ game, me }: { game: Game; me: Player }) {
+  const { marks, toggle, setMarks } = useMarks(game.code)
+  const [autoMark, setAutoMark] = useState(() => localStorage.getItem('mb:automark') === '1')
+  const songs = useMemo(() => new Map((game.songs ?? []).map((s) => [s.id, s])), [game.songs])
+  const drawn = game.drawn ?? []
+
+  // Bingo clásico: marcar solo los números que salen (opcional)
+  useEffect(() => {
+    localStorage.setItem('mb:automark', autoMark ? '1' : '0')
+    if (!autoMark || game.mode !== 'classic') return
+    const ds = new Set(drawn)
+    const card = me.card as number[]
+    const should = card.map((n, i) => (n > 0 && ds.has(n) ? i : -1)).filter((i) => i >= 0)
+    setMarks((m) => (should.every((i) => m.includes(i)) ? m : [...new Set([...m, ...should])]))
+  }, [autoMark, drawn, game.mode, me.card, setMarks])
+
+  const onToggle = (i: number) => {
+    playMarkSound()
+    toggle(i)
+  }
+
+  const claim = async (type: ClaimType) => {
+    if (!confirm(`¿Cantar ${claimLabel(type)}?`)) return
+    playClaimSound()
+    await backend.updatePlayer(game.code, me.id, { claim: { type, at: Date.now() } })
+  }
+
+  const finished = game.status === 'finished'
+  const waiting = game.status === 'lobby'
+
+  return (
+    <main className="page play" onClick={unlockAudio}>
+      <header className="play-head">
+        <div>
+          <h1>{game.title}</h1>
+          <span className="muted small">
+            {me.name} · código <b>{game.code}</b>
+          </span>
+        </div>
+        <SoundToggle voice={game.mode === 'classic'} />
+      </header>
+
+      {waiting && <p className="note center">Esperando a que el organizador empiece la partida…</p>}
+      {finished && <p className="note center">La partida ha terminado. ¡Gracias por jugar!</p>}
+
+      {game.mode === 'classic' && (
+        <>
+          <LastBalls drawn={drawn} />
+          <p className="muted small center">{drawn.length} de 90 bolas</p>
+          <ClassicCardView card={me.card as number[]} marks={marks} drawn={drawn} onToggle={onToggle} />
+          <label className="check center">
+            <input type="checkbox" checked={autoMark} onChange={(e) => setAutoMark(e.target.checked)} />
+            Marcar automáticamente
+          </label>
+        </>
+      )}
+
+      {game.mode === 'music' && (
+        <>
+          <p className="muted small center">
+            Toca una canción cuando suene · {(game.played ?? []).length} canciones han sonado
+          </p>
+          <MusicCardView
+            card={me.card as string[]}
+            songs={songs}
+            gridSize={game.gridSize ?? 4}
+            marks={marks}
+            onToggle={onToggle}
+          />
+        </>
+      )}
+
+      {me.claim ? (
+        <p className="note center pulse">
+          Has cantado {claimLabel(me.claim.type)}. El organizador lo está comprobando…
+        </p>
+      ) : (
+        !finished && (
+          <div className="claim-row">
+            <button className="btn claim linea" disabled={waiting} onClick={() => claim('linea')}>
+              ¡Línea!
+            </button>
+            <button className="btn claim bingo" disabled={waiting} onClick={() => claim('bingo')}>
+              ¡BINGO!
+            </button>
+          </div>
+        )
+      )}
+
+      <Winners game={game} />
+      {game.mode === 'classic' && <BallReveal drawn={drawn} />}
+      <AnnouncementOverlay list={game.announcements ?? []} myId={me.id} />
+    </main>
+  )
+}
+
+export function Winners({ game }: { game: Game }) {
+  const list = game.announcements ?? []
+  if (!list.length) return null
+  return (
+    <div className="card stack small-gap">
+      <h3>Premios</h3>
+      {list.map((a, i) => (
+        <div key={i} className="winner">
+          <span className={`tag ${a.type}`}>{claimLabel(a.type)}</span> {a.playerName}
+        </div>
+      ))}
+    </div>
+  )
+}

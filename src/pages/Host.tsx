@@ -1,0 +1,340 @@
+import { QRCodeSVG } from 'qrcode.react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { AnnouncementOverlay, BallReveal, ClassicBoard, LastBalls } from '../components/Bingo'
+import { SoundToggle } from '../components/SoundToggle'
+import { backend } from '../lib/backend'
+import { CLASSIC_MAX, checkClaim, claimLabel, randInt } from '../lib/bingo'
+import { useGame, usePlayers, useUid } from '../lib/hooks'
+import { songKey } from '../lib/importers'
+import { playClaimSound, unlockAudio } from '../lib/sound'
+import { nowPlaying, spotifyLoggedIn, spotifyLogin, redirectUri, type NowPlaying } from '../lib/spotify'
+import type { Game, Player } from '../lib/types'
+import { Winners } from './Play'
+
+export default function Host() {
+  const code = (useParams().code ?? '').toUpperCase()
+  const { uid } = useUid()
+  const game = useGame(code)
+  const players = usePlayers(code)
+
+  if (game === undefined || !uid) return <main className="page center">Cargando…</main>
+  if (game === null) return <main className="page center">No existe la partida {code}. <Link to="/">Inicio</Link></main>
+  if (game.hostId !== uid)
+    return (
+      <main className="page narrow center stack">
+        <p>Esta partida la organiza otra persona.</p>
+        <Link className="btn primary" to={`/jugar/${code}`}>Jugar en ella</Link>
+      </main>
+    )
+  return <HostView key={code} game={game} players={players} />
+}
+
+function HostView({ game, players }: { game: Game; players: Player[] }) {
+  const joinUrl = `${redirectUri()}#/jugar/${game.code}`
+  const update = (d: Partial<Game>) => backend.updateGame(game.code, d)
+  const claims = players.filter((p) => p.claim)
+
+  // aviso sonoro cuando alguien canta
+  const prevClaims = useRef(claims.length)
+  useEffect(() => {
+    if (claims.length > prevClaims.current) playClaimSound()
+    prevClaims.current = claims.length
+  }, [claims.length])
+
+  const share = async () => {
+    const text = `¡Únete a "${game.title}"! Código ${game.code}`
+    if (navigator.share) await navigator.share({ title: game.title, text, url: joinUrl }).catch(() => {})
+    else {
+      await navigator.clipboard.writeText(joinUrl)
+      alert('Enlace copiado')
+    }
+  }
+
+  return (
+    <main className="page host" onClick={unlockAudio}>
+      <header className="play-head">
+        <div>
+          <Link to="/" className="back">← Inicio</Link>
+          <h1>{game.title}</h1>
+          <span className="muted small">{game.mode === 'music' ? '🎵 Bingo musical' : '🎱 Bingo clásico'} · organizador</span>
+        </div>
+        <SoundToggle voice={game.mode === 'classic'} />
+      </header>
+
+      <section className="card join-box">
+        <div>
+          <div className="muted small">Código de la partida</div>
+          <div className="big-code">{game.code}</div>
+          <div className="muted small">Entrad en esta web y poned el código, o escanead el QR</div>
+          <div className="row">
+            <button className="btn secondary" onClick={share}>Compartir enlace</button>
+            <a className="btn ghost" href={`#/jugar/${game.code}`} target="_blank" rel="noreferrer">
+              Jugar yo también
+            </a>
+          </div>
+        </div>
+        <div className="qr">
+          <QRCodeSVG value={joinUrl} size={132} marginSize={2} />
+        </div>
+      </section>
+
+      {claims.length > 0 && (
+        <section className="card stack claims">
+          <h2>🔔 Están cantando</h2>
+          {claims.map((p) => (
+            <ClaimRow key={p.id} game={game} player={p} />
+          ))}
+        </section>
+      )}
+
+      <section className="card stack">
+        <div className="row between">
+          <h2>Estado</h2>
+          <span className={`tag status-${game.status}`}>
+            {game.status === 'lobby' ? 'Esperando jugadores' : game.status === 'playing' ? 'En juego' : 'Terminada'}
+          </span>
+        </div>
+        {game.status === 'lobby' && (
+          <button className="btn primary big" onClick={() => update({ status: 'playing' })}>
+            ▶ Empezar partida
+          </button>
+        )}
+        {game.status === 'playing' && (
+          <button className="btn ghost" onClick={() => confirm('¿Terminar la partida?') && update({ status: 'finished' })}>
+            Terminar partida
+          </button>
+        )}
+        {game.status === 'finished' && (
+          <button className="btn ghost" onClick={() => update({ status: 'playing' })}>
+            Reabrir partida
+          </button>
+        )}
+      </section>
+
+      {game.mode === 'classic' ? <ClassicHost game={game} paused={claims.length > 0} /> : <MusicHost game={game} />}
+
+      <Winners game={game} />
+
+      <section className="card stack small-gap">
+        <h2>Jugadores ({players.length})</h2>
+        {players.length === 0 && <p className="muted">Aún no se ha unido nadie.</p>}
+        <div className="chips">
+          {players.map((p) => (
+            <span key={p.id} className="chip">{p.name}</span>
+          ))}
+        </div>
+      </section>
+
+      <AnnouncementOverlay list={game.announcements ?? []} />
+    </main>
+  )
+}
+
+function ClaimRow({ game, player }: { game: Game; player: Player }) {
+  const type = player.claim!.type
+  const valid = checkClaim(game, player, type)
+  const resolve = async (accept: boolean) => {
+    if (accept)
+      await backend.updateGame(game.code, {
+        announcements: [
+          ...(game.announcements ?? []),
+          { type, playerId: player.id, playerName: player.name, at: Date.now() },
+        ],
+        ...(type === 'bingo' ? { status: 'finished' as const } : {}),
+      })
+    await backend.updatePlayer(game.code, player.id, { claim: null })
+  }
+  return (
+    <div className={`claim ${valid ? 'ok' : 'bad'}`}>
+      <div>
+        <strong>{player.name}</strong> canta <b>{claimLabel(type)}</b>
+        <div className="small">
+          {valid ? '✅ Comprobado: es correcto' : '❌ No cuadra con lo que ha salido'}
+        </div>
+      </div>
+      <div className="row">
+        <button className="btn primary" onClick={() => resolve(true)}>Dar premio</button>
+        <button className="btn ghost" onClick={() => resolve(false)}>Rechazar</button>
+      </div>
+    </div>
+  )
+}
+
+// ------------------------------------------------------------ Bingo clásico
+
+function ClassicHost({ game, paused }: { game: Game; paused: boolean }) {
+  const drawn = game.drawn ?? []
+  const auto = game.autoSeconds ?? 0
+  const playing = game.status === 'playing'
+  const left = CLASSIC_MAX - drawn.length
+  const [busy, setBusy] = useState(false)
+
+  const draw = async () => {
+    if (busy || left <= 0) return
+    setBusy(true)
+    const rest = Array.from({ length: CLASSIC_MAX }, (_, i) => i + 1).filter((n) => !drawn.includes(n))
+    await backend.updateGame(game.code, { drawn: [...drawn, rest[randInt(rest.length)]] })
+    // deja tiempo a que termine la animación antes de la siguiente
+    setTimeout(() => setBusy(false), 1500)
+  }
+
+  // modo automático: saca una bola cada X segundos; se para si alguien canta
+  const drawRef = useRef(draw)
+  drawRef.current = draw
+  useEffect(() => {
+    if (!auto || !playing || paused || left <= 0) return
+    const t = setInterval(() => void drawRef.current(), auto * 1000)
+    return () => clearInterval(t)
+  }, [auto, playing, paused, left])
+
+  return (
+    <section className="card stack">
+      <h2>Bombo</h2>
+      <LastBalls drawn={drawn} count={8} />
+      <button className="btn primary huge" disabled={!playing || busy || left <= 0} onClick={draw}>
+        {left <= 0 ? 'No quedan bolas' : '🎱 Sacar bola'}
+      </button>
+      {!playing && <p className="muted small center">Empieza la partida para sacar bolas.</p>}
+      <div className="field">
+        <span>Sacar bolas automáticamente</span>
+        <div className="seg">
+          {[0, 5, 8, 12, 20].map((s) => (
+            <button key={s} className={auto === s ? 'on' : ''} onClick={() => backend.updateGame(game.code, { autoSeconds: s })}>
+              {s === 0 ? 'Manual' : `${s} s`}
+            </button>
+          ))}
+        </div>
+        {auto > 0 && paused && <small className="warn">En pausa mientras compruebas a quien canta.</small>}
+      </div>
+      <ClassicBoard drawn={drawn} />
+      <div className="row between">
+        <span className="muted small">{drawn.length} bolas · quedan {left}</span>
+        <button
+          className="btn link"
+          disabled={!drawn.length}
+          onClick={() => confirm(`¿Deshacer la bola ${drawn[drawn.length - 1]}?`) && backend.updateGame(game.code, { drawn: drawn.slice(0, -1) })}
+        >
+          Deshacer última
+        </button>
+      </div>
+      <BallReveal drawn={drawn} />
+    </section>
+  )
+}
+
+// ------------------------------------------------------------ Bingo musical
+
+function MusicHost({ game }: { game: Game }) {
+  const songs = game.songs ?? []
+  const played = game.played ?? []
+  const playedSet = new Set(played)
+  const [filter, setFilter] = useState('')
+  const [follow, setFollow] = useState(() => spotifyLoggedIn() && localStorage.getItem('mb:follow') !== '0')
+  const [now, setNow] = useState<NowPlaying | null>(null)
+  const [spErr, setSpErr] = useState<string | null>(null)
+
+  const byKey = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const s of songs) {
+      if (s.spotifyId) m.set('id:' + s.spotifyId, s.id)
+      m.set('t:' + songKey(s.title), s.id)
+    }
+    return m
+  }, [songs])
+  const match = (np: NowPlaying) => byKey.get('id:' + np.id) ?? byKey.get('t:' + songKey(np.title))
+
+  const setPlayed = (id: string, on: boolean) =>
+    backend.updateGame(game.code, { played: on ? [...played.filter((x) => x !== id), id] : played.filter((x) => x !== id) })
+
+  // Seguir Spotify: mira cada 5 s qué suena en la cuenta del organizador y lo apunta como sonada
+  const playedRef = useRef(played)
+  playedRef.current = played
+  useEffect(() => {
+    localStorage.setItem('mb:follow', follow ? '1' : '0')
+    if (!follow || game.status !== 'playing') return
+    let stop = false
+    const tick = async () => {
+      try {
+        const np = await nowPlaying()
+        if (stop) return
+        setNow(np)
+        setSpErr(null)
+        const id = np && np.isPlaying ? match(np) : undefined
+        if (id && !playedRef.current.includes(id))
+          await backend.updateGame(game.code, { played: [...playedRef.current, id] })
+      } catch (e: any) {
+        setSpErr(e?.message ?? String(e))
+      }
+    }
+    void tick()
+    const t = setInterval(tick, 5000)
+    return () => {
+      stop = true
+      clearInterval(t)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [follow, game.status, game.code, byKey])
+
+  const shown = songs.filter((s) => (s.title + ' ' + s.artist).toLowerCase().includes(filter.toLowerCase()))
+  const nowId = now ? match(now) : undefined
+
+  return (
+    <section className="card stack">
+      <h2>Canciones ({played.length} de {songs.length} han sonado)</h2>
+      <p className="muted small">
+        Pon la playlist en Spotify (mejor en aleatorio) y marca aquí cada canción cuando suene. Así la web puede
+        comprobar si una línea o un bingo es correcto.
+      </p>
+
+      <div className="spotify-follow">
+        {spotifyLoggedIn() ? (
+          <label className="check">
+            <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
+            Apuntar automáticamente lo que suena en mi Spotify
+          </label>
+        ) : (
+          <button className="btn spotify" onClick={() => void spotifyLogin()}>
+            Conectar Spotify para apuntar las canciones solas
+          </button>
+        )}
+        {follow && now && (
+          <div className="now">
+            {now.isPlaying ? '▶' : '⏸'} <b>{now.title}</b> · {now.artist}
+            {!nowId && <span className="warn small"> (no está en la lista del bingo)</span>}
+          </div>
+        )}
+        {follow && spErr && <div className="warn small">{spErr}</div>}
+      </div>
+
+      {played.length > 0 && (
+        <div className="stack small-gap">
+          <h3>Última que ha sonado</h3>
+          {(() => {
+            const s = songs.find((x) => x.id === played[played.length - 1])
+            return s ? <div className="last-song">🎶 <b>{s.title}</b> · {s.artist}</div> : null
+          })()}
+        </div>
+      )}
+
+      <input placeholder="Buscar canción…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+      <ul className="song-list host-list">
+        {shown.map((s) => {
+          const on = playedSet.has(s.id)
+          return (
+            <li key={s.id} className={`${on ? 'played' : ''} ${s.id === nowId ? 'now-playing' : ''}`}>
+              <button className="song-toggle" onClick={() => setPlayed(s.id, !on)}>
+                <span className="box">{on ? '✔' : ''}</span>
+                <span>
+                  <span className="title">{s.title}</span>
+                  <span className="muted small"> · {s.artist}</span>
+                </span>
+                {on && <span className="tag">#{played.indexOf(s.id) + 1}</span>}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}

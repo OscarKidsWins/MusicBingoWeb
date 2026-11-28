@@ -75,7 +75,18 @@ Mientras se juega, la pantalla no se apaga sola (si el navegador lo permite).
 - **CSV**: con cabecera; reconoce columnas como `Track Name`/`Título` y `Artist Name(s)`/`Artista`
   (vale el CSV de Exportify, Excel o Google Sheets). Sin cabecera: 1ª columna título, 2ª artista.
 
-## Publicar en GitHub Pages
+## Dirección principal: https://bingoparty.pages.dev
+
+La web está publicada en **Cloudflare Pages** (gratis), en el proyecto `bingoparty`.
+Para publicar los cambios allí (usa los valores de `.env.local`):
+
+```powershell
+npm run deploy
+```
+
+(La primera vez en un ordenador nuevo hay que iniciar sesión con `npx wrangler login`.)
+
+## Copia en GitHub Pages
 
 1. Crea un repositorio en GitHub llamado `MusicBingoWeb` y sube el proyecto a la rama `main`.
 2. En el repositorio: **Settings → Pages → Source: GitHub Actions**.

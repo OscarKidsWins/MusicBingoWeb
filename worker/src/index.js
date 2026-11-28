@@ -11,6 +11,7 @@
  */
 
 const ALLOWED_ORIGINS = [
+  'https://bingoparty.pages.dev',
   'https://oscarkidswins.github.io',
   'http://127.0.0.1:5173',
   'http://localhost:5173',

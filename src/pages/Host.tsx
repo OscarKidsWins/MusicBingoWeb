@@ -207,6 +207,7 @@ function hace(ms: number) {
 function ClaimRow({ game, player }: { game: Game; player: Player }) {
   const type = player.claim!.type
   const d = claimDetail(game, player, type)
+  const lineaWinner = (game.announcements ?? []).find((a) => a.type === 'linea')
   const valid = d.valid
   const resolve = async (accept: boolean) => {
     if (accept)
@@ -234,6 +235,11 @@ function ClaimRow({ game, player }: { game: Game; player: Player }) {
           {valid ? '✅ Correcto: ' : '❌ No es correcto: '}
           <b>{d.okCount} de {d.total}</b> {what} han salido
         </div>
+        {type === 'linea' && lineaWinner && (
+          <div className="claim-already">
+            ⚠️ La línea ya la cantó <b>{lineaWinner.playerName}</b>. Ahora se juega a bingo.
+          </div>
+        )}
       </div>
 
       <ClaimCard game={game} detail={d} type={type} />

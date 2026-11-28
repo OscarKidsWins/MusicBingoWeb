@@ -119,7 +119,14 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
     toggle(i)
   }
 
+  // la línea solo se puede cantar una vez por partida
+  const lineaWinner = (game.announcements ?? []).find((a) => a.type === 'linea')
+
   const claim = async (type: ClaimType) => {
+    if (type === 'linea' && lineaWinner) {
+      alert(`La línea ya la ha cantado ${lineaWinner.playerName}. Ahora se juega a BINGO.`)
+      return
+    }
     if (!confirm(`¿Cantar ${claimLabel(type)}?`)) return
     playClaimSound()
     await backend.updatePlayer(game.code, me.id, { claim: { type, at: Date.now() }, rejected: null })
@@ -275,8 +282,18 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
       ) : (
         !finished && (
           <div className="claim-row">
-            <button className="btn claim linea" disabled={waiting} onClick={() => claim('linea')}>
-              ¡Línea!
+            <button
+              className={`btn claim linea ${lineaWinner ? 'done' : ''}`}
+              disabled={waiting || !!lineaWinner}
+              onClick={() => claim('linea')}
+            >
+              {lineaWinner ? (
+                <span className="done-label">
+                  Línea ya cantada<small>{lineaWinner.playerName}</small>
+                </span>
+              ) : (
+                '¡Línea!'
+              )}
             </button>
             <button className="btn claim bingo" disabled={waiting} onClick={() => claim('bingo')}>
               ¡BINGO!

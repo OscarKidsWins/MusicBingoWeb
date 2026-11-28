@@ -574,3 +574,9 @@ body:has(.page.play.compact) .bunting { display: none; }
 .rejected .rj-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; }
 .rejected .x { background: #fff; border: 1px solid #fecaca; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; color: #7f1d1d; font-weight: 900; flex: none; }
 .rejected .missing-list .miss { background: #fff; }
+
+/* línea ya cantada */
+.btn.claim.linea.done { background: #e7e2da; color: var(--muted); box-shadow: none; opacity: 1; filter: none; }
+.btn.claim .done-label { display: flex; flex-direction: column; line-height: 1.05; font-size: .85rem; }
+.btn.claim .done-label small { font-family: 'Nunito', sans-serif; font-size: .72rem; font-weight: 700; }
+.claim-already { background: #fff1c2; color: #8a5a00; border-radius: 10px; padding: 6px 8px; font-size: .9rem; margin-top: 4px; }

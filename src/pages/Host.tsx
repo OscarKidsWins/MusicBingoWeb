@@ -328,7 +328,20 @@ function ClassicHost({ game, paused }: { game: Game; paused: boolean }) {
     return () => clearInterval(t)
   }, [running, auto, left])
 
-  const setPaused = (p: boolean) => backend.updateGame(game.code, { autoPaused: p })
+  const setPaused = (p: boolean, reason: 'host' | 'hidden' = 'host') =>
+    backend.updateGame(game.code, { autoPaused: p, autoPausedReason: p ? reason : null })
+
+  // Si el organizador cambia de app o de pestaña, el móvil congela esta pantalla y no saldrían bolas:
+  // mejor pausar a la vista de todos que dejar la partida parada sin que nadie sepa por qué.
+  useEffect(() => {
+    if (!running) return
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') void setPaused(true, 'hidden')
+    }
+    document.addEventListener('visibilitychange', onHide)
+    return () => document.removeEventListener('visibilitychange', onHide)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running])
 
   return (
     <section className="card stack">
@@ -352,7 +365,11 @@ function ClassicHost({ game, paused }: { game: Game; paused: boolean }) {
             </div>
           ) : (
             <p className="note center">
-              {userPaused ? '⏸ En pausa: no saldrán bolas hasta que pulses Reanudar.' : '⏸ En pausa mientras compruebas a quien canta.'}
+              {!userPaused
+                ? '⏸ En pausa mientras compruebas a quien canta.'
+                : game.autoPausedReason === 'hidden'
+                  ? '⏸ Se ha pausado porque saliste de esta pantalla. Pulsa Reanudar para seguir.'
+                  : '⏸ En pausa: no saldrán bolas hasta que pulses Reanudar.'}
             </p>
           )}
           <button className="btn ghost" disabled={busy} onClick={draw}>
@@ -372,12 +389,18 @@ function ClassicHost({ game, paused }: { game: Game; paused: boolean }) {
             <button
               key={s}
               className={auto === s ? 'on' : ''}
-              onClick={() => backend.updateGame(game.code, { autoSeconds: s, autoPaused: false })}
+              onClick={() => backend.updateGame(game.code, { autoSeconds: s, autoPaused: false, autoPausedReason: null })}
             >
               {s === 0 ? 'Manual' : `${s} s`}
             </button>
           ))}
         </div>
+        {auto > 0 && (
+          <small className="muted">
+            Deja esta pantalla abierta mientras salen las bolas. Si cambias de app o de pestaña, se pausa sola.
+            {auto < 8 && ' Con las frases graciosas, mejor 8 s o más para que dé tiempo a oírlas.'}
+          </small>
+        )}
       </div>
       <ClassicBoard drawn={drawn} />
       <div className="row between">

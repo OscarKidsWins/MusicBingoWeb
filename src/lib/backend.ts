@@ -48,45 +48,91 @@ class FirebaseBackend implements Backend {
     this.db = getFirestore(app)
     this.auth = getAuth(app)
   }
+  private uid?: Promise<string>
+  /** Inicia sesión anónima una sola vez. Todo lo demás espera a esto: sin sesión, las reglas lo rechazan. */
   init(): Promise<string> {
-    return new Promise((resolve, reject) => {
+    this.uid ??= new Promise<string>((resolve, reject) => {
       const off = onAuthStateChanged(this.auth, (user) => {
         if (user) {
           off()
           resolve(user.uid)
         }
       })
-      signInAnonymously(this.auth).catch(reject)
+      signInAnonymously(this.auth).catch((e) => {
+        this.uid = undefined // se podrá reintentar
+        reject(e)
+      })
     })
+    return this.uid
   }
   async getGame(code: string) {
+    await this.init()
     const s = await getDoc(doc(this.db, 'games', code))
     return s.exists() ? (s.data() as Game) : null
   }
   async createGame(game: Game) {
+    await this.init()
     await setDoc(doc(this.db, 'games', game.code), clean(game))
   }
   async updateGame(code: string, data: Partial<Game>) {
+    await this.init()
     await updateDoc(doc(this.db, 'games', code), clean(data))
   }
+  /** Escucha cambios en tiempo real cuando ya hay sesión; si falla (red, permisos), lo reintenta solo */
+  private listen(start: (onError: (e: unknown) => void) => () => void): () => void {
+    let unsub: (() => void) | null = null
+    let stopped = false
+    let retry: ReturnType<typeof setTimeout> | undefined
+    const again = () => {
+      if (!stopped) retry = setTimeout(go, 3000)
+    }
+    const onError = (e: unknown) => {
+      console.warn('Conexión con la partida perdida, reintentando…', e)
+      unsub?.()
+      unsub = null
+      again()
+    }
+    const go = () => {
+      this.init().then(() => {
+        if (!stopped) unsub = start(onError)
+      }, again)
+    }
+    go()
+    return () => {
+      stopped = true
+      clearTimeout(retry)
+      unsub?.()
+    }
+  }
   subscribeGame(code: string, cb: (g: Game | null) => void) {
-    return onSnapshot(doc(this.db, 'games', code), (s) =>
-      cb(s.exists() ? (s.data() as Game) : null),
+    return this.listen((onError) =>
+      onSnapshot(
+        doc(this.db, 'games', code),
+        (s) => cb(s.exists() ? (s.data() as Game) : null),
+        onError,
+      ),
     )
   }
   async getPlayer(code: string, id: string) {
+    await this.init()
     const s = await getDoc(doc(this.db, 'games', code, 'players', id))
     return s.exists() ? (s.data() as Player) : null
   }
   async setPlayer(code: string, player: Player) {
+    await this.init()
     await setDoc(doc(this.db, 'games', code, 'players', player.id), clean(player))
   }
   async updatePlayer(code: string, id: string, data: Partial<Player>) {
+    await this.init()
     await updateDoc(doc(this.db, 'games', code, 'players', id), clean(data))
   }
   subscribePlayers(code: string, cb: (p: Player[]) => void) {
-    return onSnapshot(collection(this.db, 'games', code, 'players'), (s) =>
-      cb(s.docs.map((d) => d.data() as Player).sort((a, b) => a.joinedAt - b.joinedAt)),
+    return this.listen((onError) =>
+      onSnapshot(
+        collection(this.db, 'games', code, 'players'),
+        (s) => cb(s.docs.map((d) => d.data() as Player).sort((a, b) => a.joinedAt - b.joinedAt)),
+        onError,
+      ),
     )
   }
 }

@@ -1,4 +1,5 @@
 /** Sonidos generados con Web Audio (sin archivos) y voz del navegador para cantar los números. */
+import { fraseBolaModo, type ModoFrases } from './phrases-spicy'
 
 let ctx: AudioContext | null = null
 const MUTE_KEY = 'mb:muted'
@@ -68,11 +69,19 @@ export function playClaimSound() {
   tone(440, 0.2, 0.15, 'sawtooth', 0.12)
 }
 
-/** "El 7... siete", como en el bingo de toda la vida */
+/** Frases graciosas al cantar los números (activadas por defecto) */
+const FUNNY_KEY = 'mb:frases'
+/** 'graciosas' por defecto; 'atrevidas' = picantes (para adultos); 'off' = solo el número */
+export const frasesModo = (): ModoFrases => {
+  const v = localStorage.getItem(FUNNY_KEY)
+  return v === 'off' || v === 'atrevidas' ? v : 'graciosas'
+}
+export const setFrasesModo = (m: ModoFrases) => localStorage.setItem(FUNNY_KEY, m)
+
+/** "El 15, uno, cinco. ¡La niña bonita!", como en el bingo de toda la vida */
 export function speakNumber(n: number) {
   if (isMuted() || !voiceOn() || !('speechSynthesis' in window)) return
-  const digits = n >= 10 ? `, ${String(n).split('').join(', ')}` : ''
-  const u = new SpeechSynthesisUtterance(`El ${n}${digits}`)
+  const u = new SpeechSynthesisUtterance(fraseBolaModo(n, frasesModo()))
   u.lang = 'es-ES'
   u.rate = 0.95
   const v = speechSynthesis.getVoices().find((x) => x.lang.startsWith('es'))

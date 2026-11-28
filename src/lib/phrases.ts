@@ -1,0 +1,151 @@
+/**
+ * Frases graciosas para cantar los números del bingo, al estilo de los bingos de toda la vida.
+ * Para cada número hay una o varias; se elige una al azar. Además, de vez en cuando
+ * la voz suelta un comentario general (COMENTARIOS).
+ */
+
+export const FRASES: Record<number, string[]> = {
+  1: ['¡El primero de la lista, como el que siempre llega antes a la paella!', 'El uno, solito como un calcetín sin pareja.'],
+  2: ['El patito, que nada y nada y no se cansa.', 'El dos, como los huevos fritos del desayuno.'],
+  3: ['El tres, como los Reyes Magos, pero sin camellos.', 'Tres, el número de veces que la abuela te pregunta si has comido.'],
+  4: ['El cuatro, la silla de la cocina.', 'Cuatro, las patas de la mesa donde se come el turrón.'],
+  5: ['El cinco, los dedos de la mano que tapa el cartón del vecino.', 'Cinco, ¡choca esos cinco!'],
+  6: ['El seis, el que cuelga la cabeza de pena.', 'Seis, como los lados de un dado, y aquí no se hacen trampas.'],
+  7: ['El siete, la sota de la baraja de casa.', 'Siete, ¡el que se pasa de siete y medio pierde!'],
+  8: ['El ocho, las gafas del abuelo.', 'Ocho, el muñeco de nieve sin zanahoria.'],
+  9: ['El nueve, el que hace el pino.', 'Nueve, como las vidas de un gato menos una.'],
+  10: ['¡El diez! Nota de matrícula para quien lo tenga.', 'Diez, el número de croquetas que se comió el tío Paco.'],
+  11: ['El once, las patas del gallo.', 'Once, los dos palillos de la paella.'],
+  12: ['El doce, las uvas de Nochevieja, que se atragantan siempre.', 'La docena de huevos, ¡que no se rompa ninguno!'],
+  13: ['El trece, ¡lagarto, lagarto! El de la mala suerte.', 'Trece, martes y trece, ¡toca madera!'],
+  14: ['El catorce, San Valentín, ¡besitos para todos!'],
+  15: ['¡El quince, la niña bonita!', 'La niña bonita, que se ha puesto guapa para la ocasión.'],
+  16: ['El dieciséis, ¡la edad del pavo!'],
+  17: ['El diecisiete, el que se cree mayor y aún no lo es.'],
+  18: ['¡El dieciocho, la mayoría de edad! Ya puedes ir solo a por el pan.'],
+  19: ['El diecinueve, a un paso de los veinte, como quien no quiere la cosa.'],
+  20: ['El veinte, veinte años no es nada, que decía el tango.', 'Veinte, ¡que levante la mano quien tenga veinte años de verdad!'],
+  21: ['El veintiuno, ¡blackjack! Aquí también se gana.'],
+  22: ['¡El veintidós, los dos patitos!', 'Los dos patitos, cuac cuac.'],
+  23: ['El veintitrés, el de Michael Jordan, ¡qué salto!'],
+  24: ['El veinticuatro, Nochebuena, ¡que no falte el turrón!'],
+  25: ['El veinticinco, Navidad, ¡y el abuelo dormido en el sofá!', 'Veinticinco, ¡bodas de plata!'],
+  26: ['El veintiséis, el día después de la comilona.'],
+  27: ['El veintisiete, ¡a fin de mes cobramos!'],
+  28: ['El veintiocho, ¡los Santos Inocentes! Que no os la cuelen.'],
+  29: ['El veintinueve, el que solo cumple años cada cuatro.'],
+  30: ['El treinta, ¡los treinta son los nuevos veinte!'],
+  31: ['El treinta y uno, Nochevieja, ¡a las campanadas!'],
+  32: ['El treinta y dos, los dientes de la sonrisa del que va a cantar línea.'],
+  33: ['¡El treinta y tres, la edad de Cristo!', 'Treinta y tres, ¡di treinta y tres que te ausculto!'],
+  34: ['El treinta y cuatro, que no es ni fu ni fa.'],
+  35: ['El treinta y cinco, ¡y el vecino todavía sin ninguno marcado!'],
+  36: ['El treinta y seis, ¡los botones del abrigo de la abuela!'],
+  37: ['El treinta y siete, la temperatura del que se emociona.'],
+  38: ['El treinta y ocho, ¡que alguien abra la ventana que aquí hace calor!'],
+  39: ['El treinta y nueve, ¡los cuarenta están a la vuelta de la esquina!'],
+  40: ['¡El cuarenta, ya hay que ir con gafas de cerca!', 'Cuarenta, ¡las cuarenta en bastos!'],
+  41: ['El cuarenta y uno, ¡y sigue la fiesta!'],
+  42: ['El cuarenta y dos, la respuesta a todo, según los que saben.'],
+  43: ['El cuarenta y tres, ¡que no decaiga!'],
+  44: ['¡El cuarenta y cuatro, los cuatro gatitos!', 'Cuarenta y cuatro, ¡las dos sillas!'],
+  45: ['El cuarenta y cinco, ¡medio partido y vamos ganando!'],
+  46: ['El cuarenta y seis, ¡que se nos va la tarde!'],
+  47: ['El cuarenta y siete, ¡el abuelo con el bastón!'],
+  48: ['El cuarenta y ocho, ¡el que no corre vuela!'],
+  49: ['El cuarenta y nueve, ¡rozando el medio siglo!'],
+  50: ['¡El cincuenta, medio siglo! Y aquí seguimos, jugando.', 'Cincuenta, ¡las bodas de oro!'],
+  51: ['El cincuenta y uno, ¡el que no se rinde!'],
+  52: ['El cincuenta y dos, las semanas del año, y todas con bingo.'],
+  53: ['El cincuenta y tres, ¡apúntalo que se escapa!'],
+  54: ['El cincuenta y cuatro, ¡y el café que se enfría!'],
+  55: ['¡El cincuenta y cinco, los dos guardias civiles!', 'Cincuenta y cinco, ¡los dos cisnes!'],
+  56: ['El cincuenta y seis, ¡que levante la mano quien lo tenga!'],
+  57: ['El cincuenta y siete, ¡variedades, como el ketchup!'],
+  58: ['El cincuenta y ocho, ¡poquito a poco!'],
+  59: ['El cincuenta y nueve, ¡el último de los cincuenta!'],
+  60: ['¡El sesenta, la edad de oro!', 'Sesenta, ¡y como un chaval!'],
+  61: ['El sesenta y uno, ¡que no se duerma nadie!'],
+  62: ['El sesenta y dos, ¡dos de azúcar en el café!'],
+  63: ['El sesenta y tres, ¡el que hace el pino puente!'],
+  64: ['El sesenta y cuatro, ¡los cuadros del ajedrez!'],
+  65: ['¡El sesenta y cinco, la jubilación! A disfrutar.'],
+  66: ['¡El sesenta y seis, los dos bigotes del abuelo!', 'Sesenta y seis, ¡ruta sesenta y seis!'],
+  67: ['El sesenta y siete, ¡y el bombo sigue girando!'],
+  68: ['El sesenta y ocho, ¡bajo los adoquines, la playa!'],
+  69: ['El sesenta y nueve, ¡el que se pone del revés!', 'Sesenta y nueve, ¡el número del amor! Ejem.'],
+  70: ['¡El setenta, setenta y como una rosa!'],
+  71: ['El setenta y uno, ¡apunta, apunta!'],
+  72: ['El setenta y dos, ¡que no se nos escape!'],
+  73: ['El setenta y tres, ¡el bombo está que arde!'],
+  74: ['El setenta y cuatro, ¡ya queda menos!'],
+  75: ['El setenta y cinco, ¡tres cuartos de cien, que no es poco!'],
+  76: ['El setenta y seis, ¡atención que vienen curvas!'],
+  77: ['¡El setenta y siete, las dos banderitas!', 'Setenta y siete, ¡los dos palos de la portería!'],
+  78: ['El setenta y ocho, ¡el disco de vinilo del abuelo!'],
+  79: ['El setenta y nueve, ¡casi ochenta!'],
+  80: ['¡El ochenta, la abuela marchosa!', 'Ochenta, ¡como la música de los ochenta, que nunca pasa de moda!'],
+  81: ['El ochenta y uno, ¡el que aguanta hasta el final!'],
+  82: ['El ochenta y dos, ¡el que se toma dos cafés y no duerme!'],
+  83: ['El ochenta y tres, ¡que alguien vigile al vecino!'],
+  84: ['El ochenta y cuatro, ¡el gran hermano te vigila!'],
+  85: ['El ochenta y cinco, ¡y quedan poquitas!'],
+  86: ['El ochenta y seis, ¡se acabó lo que se daba!'],
+  87: ['El ochenta y siete, ¡qué nervios!'],
+  88: ['¡El ochenta y ocho, las gafas de la abuela!', 'Ochenta y ocho, ¡los dos muñecos de nieve!'],
+  89: ['El ochenta y nueve, ¡el penúltimo, como el último trago!'],
+  90: ['¡El noventa, el abuelo!', 'Noventa, ¡el más viejo del bombo, con su bastón y todo!'],
+}
+
+/** Comentarios sueltos que se dicen de vez en cuando, después del número */
+export const COMENTARIOS = [
+  '¡Atención, que viene calentita!',
+  '¡Que alguien despierte al tío Paco!',
+  'Esta bola huele a línea…',
+  'Silencio en la sala, que no oigo el bombo.',
+  '¡Ojo, que alguien está a punto de cantar!',
+  'Esta bola la he sacado con la mano izquierda, que da suerte.',
+  '¡Ese cartón echa humo!',
+  '¡No me miréis así, yo solo saco las bolas!',
+  'La abuela ya tiene el boli preparado.',
+  '¡Vamos, que esto se anima!',
+  'Si no la tienes, no pasa nada, la siguiente seguro que sí.',
+  'Que no se os olvide marcarla, ¡que luego todo son lloros!',
+  '¡Esta bola viene con premio, o no!',
+  'Más rápido que el camarero cuando pides la cuenta.',
+  '¡Uy, uy, uy, que me lo veo venir!',
+  'Ni la lotería de Navidad da tanta emoción.',
+  '¡Que levante la mano el que va ganando!',
+  'Esa la tenía guardada para el final, pero bueno.',
+  'Por favor, que nadie se coma el cartón.',
+  '¡Esto está más reñido que la final del mundial!',
+  'El bombo está en racha hoy.',
+  'Que alguien traiga más croquetas, que esto va para largo.',
+  'A este paso nos dan las uvas.',
+  '¡Que no cunda el pánico!',
+  '¡Concentración, que esto no es un ensayo!',
+  'Esta bola ha salido más contenta que unas castañuelas.',
+  '¡Arsa, que no pare la fiesta!',
+  'Si te ha tocado, ¡baile de celebración obligatorio!',
+  'El que no la tenga, que le eche la culpa al bombo.',
+  '¡Esto se pone interesante!',
+]
+
+/** Frases al empezar y al acabar */
+export const FRASES_INICIO = [
+  '¡Empieza el bingo! Cartones preparados, bolis en la mano y que gane el mejor.',
+  '¡Señoras y señores, que empiece la fiesta del bingo!',
+]
+
+const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)]
+
+/** Lo que dice la voz al salir una bola */
+export function fraseBola(n: number, graciosa: boolean): string {
+  const digits = n >= 10 ? `, ${String(n).split('').join(', ')}` : ''
+  const base = `El ${n}${digits}.`
+  if (!graciosa) return base
+  const frase = FRASES[n] ? pick(FRASES[n]) : ''
+  // a veces, además, un comentario suelto (no siempre, para que no canse)
+  const extra = Math.random() < 0.3 ? ` ${pick(COMENTARIOS)}` : ''
+  return `${base} ${frase}${extra}`
+}

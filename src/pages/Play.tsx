@@ -30,6 +30,17 @@ export default function Play() {
   if (error) return <Msg text={'No se ha podido conectar: ' + error} />
   if (game === undefined || !uid) return <Msg text="Cargando…" />
   if (game === null) return <Msg text={`No existe ninguna partida con el código ${code}.`} />
+  if (!me && game.status === 'finished')
+    return (
+      <main className="page narrow stack">
+        <div className="card stack finished-box">
+          <div className="big-emoji">🏁</div>
+          <h2 style={{ justifyContent: 'center' }}>Esta partida ya ha terminado</h2>
+          <p className="muted" style={{ margin: 0 }}>Pide al organizador el código de la siguiente.</p>
+        </div>
+        <JoinBox title="Entrar en otra partida" exclude={code} />
+      </main>
+    )
   if (!me) return <JoinForm key={code} game={game} uid={uid} players={players} />
   return <PlayerView key={code} game={game} me={me} />
 }
@@ -102,7 +113,7 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
   const { marks, toggle, setMarks } = useMarks(game.code)
   const [autoMark, setAutoMark] = useState(() => localStorage.getItem('mb:automark') === '1')
   const songs = useMemo(() => new Map((game.songs ?? []).map((s) => [s.id, s])), [game.songs])
-  const drawn = game.drawn ?? []
+  const drawn = useMemo(() => game.drawn ?? [], [game.drawn])
 
   // Bingo clásico: marcar solo los números que salen (opcional)
   useEffect(() => {

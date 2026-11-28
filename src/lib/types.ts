@@ -48,6 +48,8 @@ export interface Game {
   autoSeconds?: number
   /** el organizador ha pausado las bolas automáticas */
   autoPaused?: boolean
+  /** 'host' = pulsó Pausa; 'hidden' = salió de la pantalla del organizador */
+  autoPausedReason?: 'host' | 'hidden' | null
   announcements?: Announcement[]
 }
 

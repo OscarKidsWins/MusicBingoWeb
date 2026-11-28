@@ -6,7 +6,36 @@
 import type { Song } from './types'
 import { spotifySong } from './importers'
 
-const CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID as string | undefined
+const CLIENT_ID = (import.meta.env.VITE_SPOTIFY_CLIENT_ID as string | undefined) || undefined
+const PLAYLIST_PROXY = (import.meta.env.VITE_PLAYLIST_PROXY_URL as string | undefined) || undefined
+
+// ------------------------------------------------------------ Importar pegando un enlace (sin cuenta)
+
+export const linkImportEnabled = () => !!PLAYLIST_PROXY
+
+/** Acepta enlaces open.spotify.com/playlist/ID o /album/ID, URIs spotify:playlist:ID o el ID solo */
+export function spotifyLinkFrom(input: string): { type: 'playlist' | 'album'; id: string } | null {
+  const s = input.trim()
+  const m = s.match(/(playlist|album)[/:]([A-Za-z0-9]{10,40})/)
+  if (m) return { type: m[1] as 'playlist' | 'album', id: m[2] }
+  return /^[A-Za-z0-9]{10,40}$/.test(s) ? { type: 'playlist', id: s } : null
+}
+
+/** Lee la lista mediante nuestro Cloudflare Worker (máximo 100 canciones por lista) */
+export async function importFromLink(input: string): Promise<{ name: string; songs: Song[] }> {
+  const link = spotifyLinkFrom(input)
+  if (!link) throw new Error('Eso no parece un enlace de una playlist o álbum de Spotify')
+  if (!PLAYLIST_PROXY) throw new Error('Falta configurar VITE_PLAYLIST_PROXY_URL')
+  const r = await fetch(`${PLAYLIST_PROXY}?id=${link.id}&type=${link.type}`)
+  const j = await r.json().catch(() => ({ error: 'Respuesta no válida' }))
+  if (!r.ok) throw new Error(j.error ?? `Error ${r.status}`)
+  const songs = (j.tracks as { id: string; title: string; artist: string }[])
+    .map((t) => spotifySong(t.title, t.artist, t.id))
+    .filter((s): s is Song => !!s)
+  return { name: j.name ?? '', songs }
+}
+
+// ------------------------------------------------------------ Con cuenta (requiere app de Spotify con Web API = Premium)
 const SCOPES = [
   'playlist-read-private',
   'playlist-read-collaborative',

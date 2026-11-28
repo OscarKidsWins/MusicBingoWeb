@@ -95,6 +95,18 @@ export function parseFile(name: string, text: string, artistFirst = false): Song
   return name.toLowerCase().endsWith('.csv') ? parseCsv(text) : parseTxt(text, artistFirst)
 }
 
+/** Títulos más cortos para que quepan en el cartón: sin "(feat. …)", "- Remastered 2011", etc. */
+export function shortTitle(title: string) {
+  const t = title
+    .replace(/\s*[([](feat\.?|ft\.?|with|con)\s[^)\]]*[)\]]/gi, '')
+    .replace(/\s+-\s+.*(remaster|version|versión|edit|mix|live|en directo|mono|stereo).*$/i, '')
+    .trim()
+  return t || title
+}
+
 export function spotifySong(title: string, artists: string, id: string): Song | null {
-  return makeSong(title, artists, id)
+  // como mucho 2 artistas, para que se lea bien en la casilla
+  const a = artists.split(/,\s*/).filter(Boolean)
+  const artist = a.length > 2 ? `${a.slice(0, 2).join(', ')}…` : a.join(', ')
+  return makeSong(shortTitle(title), artist, id)
 }

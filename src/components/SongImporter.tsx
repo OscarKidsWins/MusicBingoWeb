@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { dedupe, parseFile, parseTxt } from '../lib/importers'
 import {
+  importFromLink,
   likedSongs,
+  linkImportEnabled,
   myPlaylists,
-  playlistIdFrom,
   playlistSongs,
   spotifyEnabled,
+  spotifyLinkFrom,
   spotifyLoggedIn,
   spotifyLogin,
   spotifyLogout,
@@ -21,7 +23,7 @@ interface Props {
 }
 
 export default function SongImporter({ songs, onChange }: Props) {
-  const [tab, setTab] = useState<Tab>('file')
+  const [tab, setTab] = useState<Tab>(linkImportEnabled() ? 'spotify' : 'file')
   const [artistFirst, setArtistFirst] = useState(false)
   const [text, setText] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
@@ -118,40 +120,60 @@ export default function SongImporter({ songs, onChange }: Props) {
         </div>
       )}
 
+      {tab === 'spotify' && (
+        <div className="stack">
+          {linkImportEnabled() || spotifyLoggedIn() ? (
+            <form
+              className="stack small-gap"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!spotifyLinkFrom(link)) return
+                void run(async () => {
+                  // con sesión iniciada se usa la API oficial (sin límite); si no, el enlace público
+                  if (spotifyLoggedIn() && spotifyLinkFrom(link)!.type === 'playlist') {
+                    add(await playlistSongs(spotifyLinkFrom(link)!.id), 'Playlist')
+                  } else {
+                    const r = await importFromLink(link)
+                    add(r.songs, r.name || 'Playlist')
+                  }
+                  setLink('')
+                })
+              }}
+            >
+              <span className="muted small">
+                En Spotify: <b>⋯ → Compartir → Copiar enlace</b> de la playlist o del álbum, y pégalo aquí.
+              </span>
+              <div className="row">
+                <input
+                  placeholder="https://open.spotify.com/playlist/…"
+                  value={link}
+                  onChange={(e) => setLink(e.target.value)}
+                  inputMode="url"
+                />
+                <button className="btn spotify" disabled={busy || !spotifyLinkFrom(link)}>
+                  Importar
+                </button>
+              </div>
+              {!spotifyLoggedIn() && (
+                <span className="muted small">
+                  Se cargan como máximo las 100 primeras canciones de cada lista. Puedes pegar varias.
+                </span>
+              )}
+            </form>
+          ) : (
+            <p className="muted">La importación desde Spotify no está configurada.</p>
+          )}
+        </div>
+      )}
+
       {tab === 'spotify' &&
-        (!spotifyEnabled() ? (
-          <p className="muted">Falta configurar el Client ID de Spotify (VITE_SPOTIFY_CLIENT_ID).</p>
-        ) : !spotifyLoggedIn() ? (
-          <div className="stack">
-            <p className="muted small">
-              Inicia sesión con tu cuenta de Spotify para importar tus playlists. Solo lo necesita el organizador.
-            </p>
-            <button type="button" className="btn spotify" onClick={() => void spotifyLogin()}>
-              Conectar con Spotify
-            </button>
-          </div>
+        spotifyEnabled() &&
+        (!spotifyLoggedIn() ? (
+          <button type="button" className="btn link" onClick={() => void spotifyLogin()}>
+            Conectar mi cuenta de Spotify (ver mis playlists)
+          </button>
         ) : (
           <div className="stack">
-            <div className="row">
-              <input
-                placeholder="Enlace de una playlist de Spotify"
-                value={link}
-                onChange={(e) => setLink(e.target.value)}
-              />
-              <button
-                type="button"
-                className="btn secondary"
-                disabled={busy || !playlistIdFrom(link)}
-                onClick={() =>
-                  run(async () => {
-                    add(await playlistSongs(playlistIdFrom(link)!), 'Playlist')
-                    setLink('')
-                  })
-                }
-              >
-                Importar
-              </button>
-            </div>
             <button type="button" className="btn ghost" disabled={busy} onClick={() => run(async () => add(await likedSongs(), 'Me gusta'))}>
               💚 Importar mis "Me gusta"
             </button>

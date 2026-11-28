@@ -245,3 +245,9 @@ input:focus, textarea:focus { border-color: var(--accent); }
   .host { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
   .host > header, .host > .join-box, .host > .claims { grid-column: 1 / -1; }
 }
+
+/* pantalla completa y móviles con muesca */
+.page { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); padding-top: max(16px, env(safe-area-inset-top)); }
+.help-box { max-width: 420px; margin: 16px; text-align: left; font-size: 1rem; }
+.help-box p { margin: 0; }
+:fullscreen body, :-webkit-full-screen body { background-attachment: fixed; }

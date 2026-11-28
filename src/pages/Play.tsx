@@ -8,6 +8,7 @@ import {
   MusicCardView,
 } from '../components/Bingo'
 import { SoundToggle } from '../components/SoundToggle'
+import { useWakeLock } from '../components/FullscreenToggle'
 import { backend } from '../lib/backend'
 import { classicCard, claimLabel, musicCard } from '../lib/bingo'
 import { useGame, useMarks, usePlayers, useUid } from '../lib/hooks'
@@ -122,6 +123,7 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
 
   const finished = game.status === 'finished'
   const waiting = game.status === 'lobby'
+  useWakeLock(!finished)
 
   return (
     <main className="page play" onClick={unlockAudio}>

@@ -3,12 +3,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AnnouncementOverlay, BallReveal, ClassicBoard, LastBalls } from '../components/Bingo'
 import { SoundToggle } from '../components/SoundToggle'
+import { useWakeLock } from '../components/FullscreenToggle'
 import { backend } from '../lib/backend'
 import { CLASSIC_MAX, checkClaim, claimLabel, randInt } from '../lib/bingo'
 import { useGame, usePlayers, useUid } from '../lib/hooks'
 import { songKey } from '../lib/importers'
 import { playClaimSound, unlockAudio } from '../lib/sound'
-import { nowPlaying, spotifyLoggedIn, spotifyLogin, redirectUri, type NowPlaying } from '../lib/spotify'
+import { nowPlaying, spotifyEnabled, spotifyLoggedIn, spotifyLogin, redirectUri, type NowPlaying } from '../lib/spotify'
 import type { Game, Player } from '../lib/types'
 import { Winners } from './Play'
 
@@ -34,6 +35,7 @@ function HostView({ game, players }: { game: Game; players: Player[] }) {
   const joinUrl = `${redirectUri()}#/jugar/${game.code}`
   const update = (d: Partial<Game>) => backend.updateGame(game.code, d)
   const claims = players.filter((p) => p.claim)
+  useWakeLock(game.status !== 'finished')
 
   // aviso sonoro cuando alguien canta
   const prevClaims = useRef(claims.length)
@@ -294,6 +296,7 @@ function MusicHost({ game }: { game: Game }) {
             Apuntar automáticamente lo que suena en mi Spotify
           </label>
         ) : (
+          spotifyEnabled() &&
           <button className="btn spotify" onClick={() => void spotifyLogin()}>
             Conectar Spotify para apuntar las canciones solas
           </button>

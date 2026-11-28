@@ -111,7 +111,7 @@ export function ClassicCardView({
 }) {
   const ds = new Set(drawn ?? [])
   return (
-    <div className="classic-card" style={{ gridTemplateColumns: `repeat(${CLASSIC_COLS}, 1fr)` }}>
+    <div className="classic-card" style={{ gridTemplateColumns: `repeat(${CLASSIC_COLS}, minmax(0, 1fr))` }}>
       {card.map((n, i) =>
         n === 0 ? (
           <div key={i} className="cc-cell empty" />
@@ -159,7 +159,7 @@ export function MusicCardView({
   }, [card, songs, gridSize])
 
   return (
-    <div ref={ref} className={`music-card g${gridSize}`} style={{ gridTemplateColumns: `repeat(${gridSize}, 1fr)` }}>
+    <div ref={ref} className={`music-card g${gridSize}`} style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${gridSize}, minmax(0, 1fr))` }}>
       {card.map((id, i) => {
         const s = songs.get(id)
         return (
@@ -194,7 +194,7 @@ function fitCell(cell: HTMLElement) {
   }
   const best = () => {
     let lo = 6
-    let hi = Math.min(72, h) // nunca más alto que la casilla
+    let hi = Math.min(90, h) // nunca más alto que la casilla
     if (!fits(lo)) return lo
     while (hi - lo > 0.5) {
       const mid = (lo + hi) / 2
@@ -203,17 +203,8 @@ function fitCell(cell: HTMLElement) {
     }
     return Math.floor(lo * 2) / 2
   }
-  // 1º sin partir palabras; si una palabra larga obliga a letra muy pequeña, probamos a partirla con guion
-  box.classList.remove('breakable')
-  let size = best()
-  if (size < 13) {
-    box.classList.add('breakable')
-    const broken = best()
-    // solo compensa si la letra crece bastante
-    if (broken >= size * 1.3) size = broken
-    else box.classList.remove('breakable')
-  }
-  box.style.fontSize = `${size}px`
+  // nunca se parten palabras: se leen mejor enteras aunque la letra quede algo más pequeña
+  box.style.fontSize = `${best()}px`
 }
 
 // ------------------------------------------------------------ Anuncios de línea / bingo

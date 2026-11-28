@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   AnnouncementOverlay,
+  Ball,
   BallReveal,
   ClassicCardView,
   LastBalls,
@@ -145,7 +146,7 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
   }, [finished, game.code, me.id])
 
   return (
-    <main className="page play" onClick={unlockAudio}>
+    <main className={`page play ${finished ? "" : "compact"}`} onClick={unlockAudio}>
       <header className="play-head">
         <div>
           <Link
@@ -183,23 +184,51 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
       {game.mode === 'classic' && game.status === 'playing' && !!game.autoSeconds && game.autoPaused && (
         <p className="note center pulse">⏸ Partida en pausa</p>
       )}
+      {/* premios ya dados, en una línea (el anuncio grande sale aparte) */}
+      {!finished && (game.announcements ?? []).length > 0 && (
+        <p className="winners-line">
+          🏆{' '}
+          {(game.announcements ?? []).map((a, i) => (
+            <span key={i}>
+              {claimLabel(a.type).replace(/[¡!]/g, '')}: <b>{a.playerName}</b>
+            </span>
+          ))}
+        </p>
+      )}
 
       {game.mode === 'classic' && (
         <>
-          <LastBalls drawn={drawn} />
-          <p className="muted small center">{drawn.length} de 90 bolas</p>
+          <div className="balls-row">
+            <LastBalls drawn={drawn} count={finished ? 6 : 4} />
+            <div className="balls-info">
+              <span>{drawn.length}/90</span>
+              <label className="check">
+                <input type="checkbox" checked={autoMark} onChange={(e) => setAutoMark(e.target.checked)} />
+                Auto
+              </label>
+            </div>
+          </div>
           <ClassicCardView card={me.card as number[]} marks={marks} drawn={drawn} onToggle={onToggle} />
-          <p className="rotate-hint">📱↻ Gira el móvil para ver el cartón más grande</p>
-          <label className="check center">
-            <input type="checkbox" checked={autoMark} onChange={(e) => setAutoMark(e.target.checked)} />
-            Marcar automáticamente
-          </label>
+          {/* en vertical sobra alto: la última bola se ve enorme debajo del cartón */}
+          {!finished && (
+            <div className="big-last" aria-live="polite">
+              {drawn.length > 0 ? (
+                <>
+                  <span className="big-last-label">Última bola</span>
+                  <Ball n={drawn[drawn.length - 1]} size="xl" />
+                </>
+              ) : (
+                <span className="big-last-label">Todavía no ha salido ninguna bola</span>
+              )}
+            </div>
+          )}
+          <p className="rotate-hint">📱↻ Gira el móvil para ver los números más grandes</p>
         </>
       )}
 
       {game.mode === 'music' && (
         <>
-          <p className="muted small center">
+          <p className="muted small center music-hint">
             Toca una canción cuando suene · {(game.played ?? []).length} canciones han sonado
           </p>
           <MusicCardView
@@ -229,7 +258,6 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
         )
       )}
 
-      {!finished && <Winners game={game} />}
       {game.mode === 'classic' && <BallReveal drawn={drawn} />}
       <AnnouncementOverlay list={game.announcements ?? []} myId={me.id} />
     </main>

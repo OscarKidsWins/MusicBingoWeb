@@ -460,4 +460,83 @@ input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px
 /* más sitio para el texto: menos marco y menos separación entre casillas */
 .music-card { gap: 5px; padding: 7px; }
 .mc-cell { padding: 5px 4px; }
-.mc-cell .fit.breakable .t { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+
+/* =====================================================================
+   PANTALLA DE JUEGO COMPACTA (jugador): el cartón ocupa todo lo posible
+   ===================================================================== */
+body:has(.page.play.compact) .bunting { display: none; }
+.winners-line { margin: 0; font-size: .85rem; font-weight: 700; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; }
+.balls-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.balls-info { display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; font-size: .8rem; color: var(--muted); }
+.balls-info .check { font-size: .78rem; gap: 4px; }
+.balls-info .check input { width: 16px; height: 16px; }
+
+@media (orientation: portrait) {
+  .page.play.compact {
+    height: 100dvh; max-width: none; gap: 6px; overflow: hidden;
+    padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom));
+  }
+  /* cabecera en una sola línea fina */
+  .compact .play-head { align-items: center; gap: 6px; flex: none; }
+  .compact .play-head > div:first-child { min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .compact .play-head h1 { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45vw; }
+  .compact .play-head .back { font-size: .8rem; }
+  .compact .play-head .muted.small { font-size: .72rem; }
+  .compact .icon-btn { width: 34px; height: 34px; font-size: .95rem; box-shadow: none; }
+  .compact .icon-btn svg { width: 17px; height: 17px; }
+  .compact .note { font-size: .8rem; padding: 5px 8px; flex: none; }
+  .compact .music-hint { display: none; }
+  .compact .last-balls { min-height: 0; }
+  .compact .last-balls .ball-md { width: 52px; height: 52px; font-size: 1.15rem; }
+  .compact .last-balls .ball-sm { width: 34px; height: 34px; font-size: .78rem; }
+  .compact .rotate-hint { font-size: .72rem; flex: none; }
+
+  /* el cartón crece hasta llenar el hueco que queda */
+  .compact .music-card { flex: 1 1 auto; min-height: 0; padding: 5px; gap: 4px; border-radius: 16px; }
+  .compact .mc-cell { aspect-ratio: auto; min-height: 0; border-radius: 10px; padding: 4px 3px; }
+  .compact .classic-card { flex: none; padding: 5px; gap: 3px; }
+  .compact .cc-cell { font-size: clamp(1.1rem, 6.6vw, 2.4rem); aspect-ratio: .78; }
+
+  /* botones de cantar: una franja fina abajo */
+  .compact .claim-row { position: static; flex: none; gap: 6px; }
+  .compact .btn.claim { font-size: 1.15rem; padding: 10px; border-radius: 14px; box-shadow: none; }
+}
+
+/* en horizontal: columna lateral más estrecha para dejar más cartón */
+@media (orientation: landscape) and (max-height: 700px) {
+  .page.play.compact { grid-template-columns: minmax(0, 1fr) clamp(120px, 17vw, 170px); column-gap: 6px; padding: 4px 6px; }
+  .page.play.compact > .music-card, .page.play.compact > .classic-card { height: calc(100dvh - 8px); top: 4px; }
+  .compact .music-hint, .compact .rotate-hint { display: none; }
+  .compact .play-head .back, .compact .play-head .muted.small { font-size: .7rem; }
+  .compact .icon-btn { width: 32px; height: 32px; box-shadow: none; }
+  .compact .icon-btn svg { width: 16px; height: 16px; }
+  .compact .balls-row { flex-direction: column; gap: 4px; }
+  .compact .mc-cell { padding: 3px; }
+}
+/* títulos de las casillas con letra algo más estrecha: caben más grandes */
+.mc-cell .fit { font-family: 'Barlow Semi Condensed', 'Nunito', sans-serif; line-height: 1.05; }
+.mc-cell .t { font-weight: 700; }
+.mc-cell .a { font-weight: 600; }
+@media (orientation: portrait) {
+  .page.play.compact { padding-left: 3px; padding-right: 3px; }
+  .compact .music-card { padding: 3px; gap: 3px; border-radius: 12px; }
+  .compact .mc-cell { padding: 3px 2px; border-radius: 8px; }
+  .compact .mc-cell::after { width: 13px; height: 13px; font-size: .5rem; top: 2px; right: 2px; }
+}
+
+/* última bola en grande (solo en vertical, en el hueco que deja el cartón clásico) */
+.big-last { display: none; }
+@media (orientation: portrait) {
+  .compact .big-last {
+    display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  }
+  .compact .big-last .ball-xl {
+    width: min(70vw, 38dvh); height: min(70vw, 38dvh); font-size: min(22vw, 13dvh);
+    animation: pop .5s ease-out;
+  }
+  .compact .big-last-label { font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; color: var(--muted); }
+  /* en vertical las bolas pequeñas de arriba ya no hacen falta: queda el contador */
+  .compact .balls-row .last-balls { display: none; }
+  .compact .balls-row { justify-content: flex-end; margin-top: -4px; }
+  .compact .balls-info { flex-direction: row; gap: 12px; }
+}

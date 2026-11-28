@@ -89,7 +89,7 @@ export default function Create() {
         <label className="field">
           <span>Nombre de la partida</span>
           <input
-            placeholder={d.mode === 'music' ? 'Bingo musical de Nochevieja' : 'Bingo de la familia'}
+            placeholder={d.mode === 'music' ? 'Bingo musical' : 'Bingo'}
             value={d.title}
             onChange={(e) => set({ title: e.target.value })}
           />

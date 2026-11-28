@@ -8,6 +8,7 @@ import {
   MusicCardView,
 } from '../components/Bingo'
 import { SoundToggle } from '../components/SoundToggle'
+import { JoinBox } from '../components/JoinBox'
 import { useWakeLock } from '../components/FullscreenToggle'
 import { backend } from '../lib/backend'
 import { classicCard, claimLabel, musicCard } from '../lib/bingo'
@@ -147,6 +148,15 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
     <main className="page play" onClick={unlockAudio}>
       <header className="play-head">
         <div>
+          <Link
+            to="/"
+            className="back"
+            onClick={(e) => {
+              if (!finished && !confirm('¿Salir de la partida? Podrás volver a entrar con el mismo código.')) e.preventDefault()
+            }}
+          >
+            ← Salir
+          </Link>
           <h1>{game.title}</h1>
           <span className="muted small">
             {me.name} · código <b>{game.code}</b>
@@ -156,7 +166,23 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
       </header>
 
       {waiting && <p className="note center">Esperando a que el organizador empiece la partida…</p>}
-      {finished && <p className="note center">La partida ha terminado. ¡Gracias por jugar!</p>}
+      {finished && (
+        <>
+          <div className="card stack finished-box">
+            <div className="big-emoji">🎉</div>
+            <h2 style={{ justifyContent: 'center' }}>¡Partida terminada!</h2>
+            <p className="muted" style={{ margin: 0 }}>Gracias por jugar. ¿Os apuntáis a otra?</p>
+          </div>
+          <Winners game={game} />
+          <JoinBox title="Jugar otra partida" exclude={game.code} />
+          <Link className="btn ghost" to="/">
+            Volver al inicio
+          </Link>
+        </>
+      )}
+      {game.mode === 'classic' && game.status === 'playing' && !!game.autoSeconds && game.autoPaused && (
+        <p className="note center pulse">⏸ Partida en pausa</p>
+      )}
 
       {game.mode === 'classic' && (
         <>
@@ -203,7 +229,7 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
         )
       )}
 
-      <Winners game={game} />
+      {!finished && <Winners game={game} />}
       {game.mode === 'classic' && <BallReveal drawn={drawn} />}
       <AnnouncementOverlay list={game.announcements ?? []} myId={me.id} />
     </main>

@@ -1,50 +1,38 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { Ball } from '../components/Bingo'
+import { JoinBox } from '../components/JoinBox'
 import { hostedGames } from '../lib/hooks'
-import { unlockAudio } from '../lib/sound'
 
 export default function Home() {
-  const nav = useNavigate()
-  const [code, setCode] = useState('')
   const hosted = hostedGames()
-
-  const join = (e: React.FormEvent) => {
-    e.preventDefault()
-    const c = code.trim().toUpperCase()
-    if (c.length < 4) return
-    unlockAudio()
-    nav(`/jugar/${c}`)
-  }
 
   return (
     <main className="page narrow">
       <header className="hero">
-        <div className="logo">🎵🎱</div>
+        <div className="hero-balls" aria-hidden="true">
+          <span className="hero-note">♪</span>
+          <Ball n={7} size="sm" />
+          <Ball n={23} size="md" />
+          <Ball n={45} size="sm" />
+          <span className="hero-note pink">♫</span>
+        </div>
         <h1>Bingo Party</h1>
-        <p className="muted">Bingo musical y bingo clásico desde el móvil</p>
+        <p className="muted">Bingo musical y bingo clásico, cada uno desde su móvil</p>
       </header>
 
-      <form className="card stack" onSubmit={join}>
-        <h2>Unirme a una partida</h2>
-        <input
-          className="code-input"
-          placeholder="CÓDIGO"
-          value={code}
-          maxLength={6}
-          autoCapitalize="characters"
-          autoComplete="off"
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-        />
-        <button className="btn primary big" disabled={code.trim().length < 4}>
-          Entrar
-        </button>
-      </form>
+      <div className="features">
+        <div className="feature"><b>🎵</b>Con tu playlist</div>
+        <div className="feature"><b>🎱</b>90 bolas con voz</div>
+        <div className="feature"><b>📱</b>Sin instalar nada</div>
+      </div>
+
+      <JoinBox />
 
       <div className="card stack">
         <h2>Organizar una partida</h2>
-        <p className="muted">Crea un bingo musical con tu playlist o un bingo clásico de 90 bolas.</p>
+        <p className="muted" style={{ margin: 0 }}>Crea un bingo musical con tu playlist o un bingo clásico de 90 bolas.</p>
         <Link className="btn secondary big" to="/crear">
-          Crear partida
+          ✨ Crear partida
         </Link>
         {hosted.length > 0 && (
           <div className="stack small-gap">
@@ -58,6 +46,8 @@ export default function Home() {
           </div>
         )}
       </div>
+
+      <p className="footer">🎉 Bingo Party · ¡que empiece la fiesta!</p>
     </main>
   )
 }

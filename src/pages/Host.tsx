@@ -252,33 +252,67 @@ function ClassicHost({ game, paused }: { game: Game; paused: boolean }) {
     setTimeout(() => setBusy(false), 1500)
   }
 
-  // modo automático: saca una bola cada X segundos; se para si alguien canta
+  // modo automático: saca una bola cada X segundos; se para con el botón de pausa o si alguien canta
+  const userPaused = !!game.autoPaused
+  const running = auto > 0 && playing && !paused && !userPaused && left > 0
   const drawRef = useRef(draw)
   drawRef.current = draw
   useEffect(() => {
-    if (!auto || !playing || paused || left <= 0) return
+    if (!running) return
     const t = setInterval(() => void drawRef.current(), auto * 1000)
     return () => clearInterval(t)
-  }, [auto, playing, paused, left])
+  }, [running, auto, left])
+
+  const setPaused = (p: boolean) => backend.updateGame(game.code, { autoPaused: p })
 
   return (
     <section className="card stack">
       <h2>Bombo</h2>
       <LastBalls drawn={drawn} count={8} />
-      <button className="btn primary huge" disabled={!playing || busy || left <= 0} onClick={draw}>
-        {left <= 0 ? 'No quedan bolas' : '🎱 Sacar bola'}
-      </button>
+      {auto > 0 && playing && left > 0 ? (
+        <>
+          {userPaused ? (
+            <button className="btn primary huge" onClick={() => setPaused(false)}>
+              ▶ Reanudar
+            </button>
+          ) : (
+            <button className="btn pause huge" onClick={() => setPaused(true)}>
+              ⏸ Pausa
+            </button>
+          )}
+          {running ? (
+            <div className="auto-bar" title={`Siguiente bola en ${auto} s`}>
+              {/* la barra se vacía hasta la siguiente bola */}
+              <div key={drawn.length} style={{ animationDuration: `${auto}s` }} />
+            </div>
+          ) : (
+            <p className="note center">
+              {userPaused ? '⏸ En pausa: no saldrán bolas hasta que pulses Reanudar.' : '⏸ En pausa mientras compruebas a quien canta.'}
+            </p>
+          )}
+          <button className="btn ghost" disabled={busy} onClick={draw}>
+            🎱 Sacar una bola ahora
+          </button>
+        </>
+      ) : (
+        <button className="btn primary huge" disabled={!playing || busy || left <= 0} onClick={draw}>
+          {left <= 0 ? 'No quedan bolas' : '🎱 Sacar bola'}
+        </button>
+      )}
       {!playing && <p className="muted small center">Empieza la partida para sacar bolas.</p>}
       <div className="field">
         <span>Sacar bolas automáticamente</span>
         <div className="seg">
           {[0, 5, 8, 12, 20].map((s) => (
-            <button key={s} className={auto === s ? 'on' : ''} onClick={() => backend.updateGame(game.code, { autoSeconds: s })}>
+            <button
+              key={s}
+              className={auto === s ? 'on' : ''}
+              onClick={() => backend.updateGame(game.code, { autoSeconds: s, autoPaused: false })}
+            >
               {s === 0 ? 'Manual' : `${s} s`}
             </button>
           ))}
         </div>
-        {auto > 0 && paused && <small className="warn">En pausa mientras compruebas a quien canta.</small>}
       </div>
       <ClassicBoard drawn={drawn} />
       <div className="row between">

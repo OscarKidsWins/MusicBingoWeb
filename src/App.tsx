@@ -14,6 +14,7 @@ export default function App() {
           Modo local de prueba: la partida solo se comparte entre pestañas de este navegador.
         </div>
       )}
+      <div className="bunting" aria-hidden="true" />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/crear" element={<Create />} />

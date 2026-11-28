@@ -6,8 +6,8 @@
       <stop offset="1" stop-color="#a3172a"/>
     </radialGradient>
   </defs>
-  <rect width="512" height="512" fill="#0e1116"/>
+  <rect width="512" height="512" fill="#ffd23f"/>
   <circle cx="256" cy="256" r="200" fill="url(#b)"/>
   <circle cx="256" cy="256" r="112" fill="#fff"/>
-  <path d="M232 196v86a34 34 0 1 1-20-31v-73l92-18v72a34 34 0 1 1-20-31v-36z" fill="#0e1116"/>
+  <path d="M232 196v86a34 34 0 1 1-20-31v-73l92-18v72a34 34 0 1 1-20-31v-36z" fill="#1f2a44"/>
 </svg>

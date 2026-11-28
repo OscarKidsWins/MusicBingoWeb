@@ -46,6 +46,8 @@ export interface Game {
   drawn?: number[]
   /** segundos entre bolas en modo automático (0 = manual) */
   autoSeconds?: number
+  /** el organizador ha pausado las bolas automáticas */
+  autoPaused?: boolean
   announcements?: Announcement[]
 }
 

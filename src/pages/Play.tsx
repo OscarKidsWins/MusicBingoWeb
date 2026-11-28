@@ -163,6 +163,7 @@ function PlayerView({ game, me }: { game: Game; me: Player }) {
           <LastBalls drawn={drawn} />
           <p className="muted small center">{drawn.length} de 90 bolas</p>
           <ClassicCardView card={me.card as number[]} marks={marks} drawn={drawn} onToggle={onToggle} />
+          <p className="rotate-hint">📱↻ Gira el móvil para ver el cartón más grande</p>
           <label className="check center">
             <input type="checkbox" checked={autoMark} onChange={(e) => setAutoMark(e.target.checked)} />
             Marcar automáticamente

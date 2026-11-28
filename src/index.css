@@ -271,3 +271,50 @@ input:focus, textarea:focus { border-color: var(--accent); }
 @keyframes toastin { from { transform: translate(-50%, 30px); opacity: 0; } }
 .waiting-dots::after { content: ''; animation: dots 1.5s steps(4) infinite; }
 @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+
+/* ---------- Móvil en horizontal: el cartón ocupa todo el alto y lo demás va a un lado ---------- */
+@media (orientation: landscape) and (max-height: 700px) {
+  .page.play {
+    max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) clamp(150px, 24vw, 230px);
+    grid-auto-flow: row dense; column-gap: 10px; row-gap: 0; align-content: start;
+    padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
+    min-height: 100dvh;
+  }
+  /* todo va a la columna derecha… */
+  .page.play > * { grid-column: 2; margin: 0 0 8px; }
+  /* …menos el cartón, que ocupa toda la izquierda de arriba abajo */
+  .page.play > .music-card, .page.play > .classic-card {
+    grid-column: 1; grid-row: 1 / span 30; margin: 0;
+    height: calc(100dvh - 12px - env(safe-area-inset-top)); position: sticky; top: max(6px, env(safe-area-inset-top));
+  }
+  .page.play .play-head { flex-direction: column; gap: 6px; }
+  .page.play .play-head h1 { font-size: 1.05rem; }
+  .page.play .note { font-size: .8rem; padding: 6px 8px; }
+  .page.play .claim-row { position: static; grid-template-columns: 1fr; gap: 6px; }
+  .page.play .btn.claim { font-size: 1.05rem; padding: 10px; }
+  .page.play .last-balls { min-height: 0; flex-wrap: wrap; }
+  .page.play .last-balls .ball-md { width: 54px; height: 54px; font-size: 1.2rem; }
+  .page.play .last-balls .ball-sm { width: 32px; height: 32px; font-size: .75rem; }
+  .page.play .last-balls > div:nth-child(n + 5) { display: none; }
+
+  /* cartón musical: filas que llenan el alto, casillas rectangulares (más sitio para el título) */
+  .page.play .music-card { grid-auto-rows: 1fr; align-content: stretch; gap: 5px; }
+  .page.play .music-card.g3 { grid-template-rows: repeat(3, 1fr); }
+  .page.play .music-card.g4 { grid-template-rows: repeat(4, 1fr); }
+  .page.play .music-card.g5 { grid-template-rows: repeat(5, 1fr); }
+  .page.play .mc-cell { aspect-ratio: auto; min-height: 0; padding: 4px 6px; }
+  .page.play .mc-cell .t { font-size: clamp(.75rem, 4.2vh, 1.5rem); -webkit-line-clamp: 2; }
+  .page.play .mc-cell .a { font-size: clamp(.6rem, 3vh, 1rem); -webkit-line-clamp: 1; }
+  .page.play .g3 .mc-cell .t { font-size: clamp(.9rem, 6vh, 2rem); -webkit-line-clamp: 3; }
+  .page.play .g5 .mc-cell .t { font-size: clamp(.65rem, 3.4vh, 1.2rem); }
+
+  /* cartón clásico: 3 filas que llenan el alto, números enormes */
+  .page.play .classic-card { grid-template-rows: repeat(3, 1fr); align-content: stretch; }
+  .page.play .cc-cell { aspect-ratio: auto; min-height: 0; font-size: clamp(1.2rem, min(11vh, 6.4vw), 3.4rem); }
+  .page.play > p.muted.small { font-size: .72rem; margin-bottom: 4px; }
+  .page.play > .check { font-size: .8rem; }
+}
+
+/* aviso "gira el móvil": solo en móviles en vertical */
+.rotate-hint { display: none; margin: 0; text-align: center; font-size: .8rem; color: var(--muted); }
+@media (orientation: portrait) and (max-width: 600px) { .rotate-hint { display: block; } }
